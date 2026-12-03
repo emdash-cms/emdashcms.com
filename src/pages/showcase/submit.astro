@@ -3,7 +3,9 @@
  * The form comes from the forms plugin: build it in the admin with the slug
  * "showcase". The preview reads its fields by name. They match the showcase
  * collection's, except that screenshot_dark is the screenshot's dark variant,
- * so a maintainer can copy an accepted submission across by hand.
+ * so a maintainer can copy an accepted submission across by hand. The form's
+ * "Other" category has no match in the collection, so it copies across as no
+ * category, and migrated_from stays with the submission.
  */
 import { Form } from "@emdash-cms/plugin-forms/ui";
 import ShowcaseCard from "../../components/showcase/ShowcaseCard.astro";
@@ -55,10 +57,14 @@ const previewSite: ShowcaseSite = {
 				</div>
 				<h2 id="showcase-submit-next" class="showcase-submit-heading">What happens next</h2>
 				<ol class="showcase-submit-steps">
-					<li>We check that the site runs on EmDash and loads well.</li>
+					<li>We check that the site is live, runs on EmDash and is safe for work.</li>
 					<li>We may trim the description or retake the screenshot, so every card matches.</li>
-					<li>Approved sites go live in the showcase. We email you if anything is missing.</li>
+					<li>Your site goes live in the showcase. Each month we feature a few at the top.</li>
 				</ol>
+				<p class="showcase-submit-note">
+					You can ask us to update or remove your listing at any time. We may remove sites that go offline or stop
+					running EmDash.
+				</p>
 			</div>
 		</aside>
 	</div>
@@ -118,7 +124,8 @@ const previewSite: ShowcaseSite = {
 			const host = url ? displayHost(url.includes("://") ? url : `https://${url}`) : defaultHost;
 			const category = input("category")?.value;
 			title.textContent = input("title")?.value.trim() || defaultTitle;
-			meta.textContent = category ? `${host} · ${category}` : host;
+			/* "Other" isn't a showcase category, so an accepted site shows no category. */
+			meta.textContent = category && category !== "Other" ? `${host} · ${category}` : host;
 			showScreenshot(screenshot());
 			const pill = frame.querySelector(".showcase-card-host-pill");
 			if (pill) pill.textContent = host;
@@ -216,6 +223,15 @@ const previewSite: ShowcaseSite = {
 		line-height: 1.55;
 		list-style: none;
 		counter-reset: step;
+	}
+
+	.showcase-submit-note {
+		margin-top: 1.25rem;
+		padding-top: 1.25rem;
+		color: color-mix(in srgb, var(--color-text) 60%, transparent);
+		font-size: var(--font-size-sm);
+		line-height: 1.55;
+		background: var(--showcase-dash-x) left top / 100% 1px no-repeat;
 	}
 
 	.showcase-submit-steps li {
@@ -321,6 +337,11 @@ const previewSite: ShowcaseSite = {
 
 	/* A required select still on its empty option is :invalid, so its label reads as a placeholder. */
 	.showcase-submit-form :global(select.ec-form-input:invalid) {
+		color: color-mix(in srgb, var(--color-text) 40%, transparent);
+	}
+
+	/* An optional select left on "None" reads as a placeholder too. */
+	.showcase-submit-form :global(select.ec-form-input:has(option[value=""]:checked):not(:required)) {
 		color: color-mix(in srgb, var(--color-text) 40%, transparent);
 	}
 

@@ -191,11 +191,25 @@
 		});
 	}
 
+	/*
+	 * The plugin gives only required selects an empty option, so an optional one starts on its first real
+	 * choice and can never be cleared. This adds a "None" option, selected unless the field has a default.
+	 */
+	function allowEmpty(select: HTMLSelectElement) {
+		if (select.required || select.multiple || [...select.options].some((option) => option.value === "")) return;
+		const hasDefault = [...select.options].some((option) => option.defaultSelected);
+		select.add(new Option("None", "", !hasDefault, !hasDefault), 0);
+	}
+
+	const selects: HTMLSelectElement[] = [];
+	for (const select of document.querySelectorAll(".showcase-submit-form select.ec-form-input")) {
+		if (select instanceof HTMLSelectElement) selects.push(select);
+	}
+	for (const select of selects) allowEmpty(select);
+
 	/* Touch devices keep the platform picker, which suits a finger better than a list. */
 	if (matchMedia("(pointer: fine)").matches) {
-		for (const select of document.querySelectorAll(".showcase-submit-form select.ec-form-input")) {
-			if (select instanceof HTMLSelectElement) enhance(select);
-		}
+		for (const select of selects) enhance(select);
 	}
 </script>
 

@@ -2,6 +2,9 @@ import type { ContentEntry, ImageValue, InferCollectionData } from "emdash";
 
 export const SHOWCASE_SUBMIT_URL = "/showcase/submit";
 
+/** Until the showcase opens, /showcase asks for submissions instead of listing sites. */
+export const SHOWCASE_OPEN = false;
+
 type ShowcaseEntry = ContentEntry<InferCollectionData<"showcase">>;
 
 export type ShowcaseCategory = NonNullable<InferCollectionData<"showcase">["category"]>;

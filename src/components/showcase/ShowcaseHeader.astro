@@ -5,12 +5,13 @@ interface Props {
 	/** A muted lead-in to the title. */
 	lead: string;
 	title: string;
-	intro: string;
+	intro?: string;
 	eyebrowHref?: string;
 }
 
 const { titleId, lead, title, intro, eyebrowHref } = Astro.props;
 const Eyebrow = eyebrowHref ? "a" : "p";
+const hasActions = Astro.slots.has("default");
 ---
 
 <header>
@@ -22,16 +23,18 @@ const Eyebrow = eyebrowHref ? "a" : "p";
 			<span class="showcase-title-lead">{lead}</span>{" "}{title}
 		</h1>
 	</div>
-	<div class="showcase-ruled showcase-intro-row">
-		<p class="showcase-intro">{intro}</p>
-		{
-			Astro.slots.has("default") && (
-				<div class="showcase-actions">
-					<slot />
-				</div>
-			)
-		}
-	</div>
+	{
+		(intro || hasActions) && (
+			<div class:list={["showcase-ruled", "showcase-intro-row", { "showcase-intro-row--actions": !intro }]}>
+				{intro && <p class="showcase-intro">{intro}</p>}
+				{hasActions && (
+					<div class="showcase-actions">
+						<slot />
+					</div>
+				)}
+			</div>
+		)
+	}
 </header>
 
 <style>
@@ -108,6 +111,15 @@ const Eyebrow = eyebrowHref ? "a" : "p";
 
 		.showcase-actions {
 			justify-content: flex-end;
+		}
+
+		/* With no intro, the actions take the whole row and sit at its start. */
+		.showcase-intro-row--actions {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.showcase-intro-row--actions .showcase-actions {
+			justify-content: flex-start;
 		}
 	}
 
