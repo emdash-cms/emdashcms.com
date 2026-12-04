@@ -95,6 +95,16 @@ export default defineConfig({
 					version: "0.1.0",
 					entrypoint: new URL("./src/plugins/blog-figures/index.ts", import.meta.url).href,
 				},
+				{
+					id: "showcase-review",
+					version: "0.1.0",
+					entrypoint: new URL("./src/plugins/showcase-review/index.ts", import.meta.url).href,
+					// The admin's Showcase review page. See src/plugins/showcase-review/admin.tsx.
+					adminEntry: new URL("./src/plugins/showcase-review/admin.tsx", import.meta.url).href,
+					adminPages: [{ path: "/", label: "Showcase review", icon: "inbox" }],
+					capabilities: ["network:request"],
+					allowedHosts: ["*"],
+				},
 			],
 		}),
 	],
