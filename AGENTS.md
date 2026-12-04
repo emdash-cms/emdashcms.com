@@ -30,6 +30,7 @@ Agent skills are in `.agents/skills/`. Load them when working on specific tasks:
 - **creating-plugins** -- Building EmDash plugins with hooks, storage, admin UI, API routes, and Portable Text block types.
 - **emdash-cli** -- CLI commands for content management, seeding, type generation, and visual editing flow.
 - **writing-changelog-posts** -- Researching exact EmDash releases on GitHub and writing complete changelog posts with upgrade guidance, original PR screenshots, and contributor credit.
+- **reviewing-showcase-submissions** -- Checking sites submitted to the showcase, showing the maintainer a review card for each, and approving or rejecting them on their decision.
 
 ## Documentation
 
