@@ -4,6 +4,8 @@
  * Adds a "Showcase review" page to the admin: the submission queue on one screen, with each
  * screenshot, checks on the live site, editable details, and approve or reject buttons.
  *
+ * Built from Kumo components, the same ones the rest of the admin uses.
+ *
  * The page does its reads and writes in the browser as the signed-in maintainer, through the forms
  * plugin's admin routes and the content API. This plugin's one route checks a submitted site, which
  * the browser can't fetch across origins.
