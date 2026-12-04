@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reviewing showcase submissions"
+  short_description: "Review, approve or reject emdashcms.com showcase submissions"
+  default_prompt: "Review the new showcase submissions and show me a card for each one."
