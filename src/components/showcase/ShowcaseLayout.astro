@@ -7,12 +7,16 @@ interface Props {
 	description: string;
 	/** The id of the page's h1. */
 	labelledBy: string;
+	/** A path to the page's share image, such as "/og/showcase.png". */
+	image?: string;
 }
 
-const { title, description, labelledBy } = Astro.props;
+const { title, description, labelledBy, image } = Astro.props;
+/* Share images resolve against the canonical origin, like the canonical link. */
+const ogImage = image ? new URL(image, Astro.site ?? Astro.url).href : undefined;
 ---
 
-<Base title={title} description={description}>
+<Base title={title} description={description} image={ogImage}>
 	<section class="showcase" aria-labelledby={labelledBy}>
 		<div class="showcase-frame">
 			<div class="showcase-frame-inner">
