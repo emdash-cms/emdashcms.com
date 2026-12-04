@@ -53,9 +53,12 @@ export async function checkSite(raw: string, http: HttpAccess): Promise<SiteChec
 				headers: { "User-Agent": USER_AGENT },
 				signal: AbortSignal.timeout(TIMEOUT_MS),
 			});
+			/* The note describes the last attempt, so an earlier attempt's error doesn't linger. */
 			result.httpStatus = res.status;
+			result.error = null;
 			if (!res.ok) continue;
-			live = candidate;
+			/* After redirects, so the admin probe goes to the host that actually serves the site. */
+			live = new URL(res.url || candidate.href);
 			if (candidate.href !== submitted.href) result.suggestedUrl = candidate.href;
 			if ((res.headers.get("server-timing") ?? "").includes('desc="Runtime init"')) {
 				result.evidence.push("Server-Timing has EmDash's runtime entries");
@@ -63,6 +66,7 @@ export async function checkSite(raw: string, http: HttpAccess): Promise<SiteChec
 			if ((await res.text()).includes("/_emdash/")) result.evidence.push("The page references /_emdash/");
 			break;
 		} catch (error) {
+			result.httpStatus = null;
 			result.error = error instanceof Error ? error.message : String(error);
 		}
 	}

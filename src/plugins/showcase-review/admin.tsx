@@ -128,7 +128,7 @@ type CheckState = SiteCheck | "loading" | { failed: string };
 /** A decision waiting on the confirmation dialog. */
 type Confirmation =
 	| { kind: "reject"; submission: Submission; title: string }
-	| { kind: "duplicate"; submission: Submission; featured: boolean; slug: string };
+	| { kind: "duplicate"; submission: Submission; featured: boolean; slug: string; draft: boolean };
 
 class ApiError extends Error {
 	constructor(
@@ -157,6 +157,31 @@ async function call<T>(path: string, body?: unknown, method = body === undefined
 }
 
 const forms = <T,>(route: string, body: Record<string, unknown> = {}) => call<T>(`plugins/emdash-forms/${route}`, body);
+
+/** Every Showcase entry, drafts included. The content API returns at most 100 a page. */
+async function loadEntries(): Promise<ShowcaseEntry[]> {
+	const all: ShowcaseEntry[] = [];
+	let cursor: string | undefined;
+	do {
+		const query = new URLSearchParams({ limit: "100" });
+		if (cursor) query.set("cursor", cursor);
+		const page = await call<{ items?: ShowcaseEntry[]; nextCursor?: string }>(`content/${COLLECTION}?${query}`);
+		all.push(...(page.items ?? []));
+		cursor = page.nextCursor ?? undefined;
+	} while (cursor);
+	return all;
+}
+
+/** The entry that shows a submission's screenshot. Deleting the submission would delete that screenshot. */
+function entryUsing(submission: Submission, entries: ShowcaseEntry[]): ShowcaseEntry | null {
+	const ids = new Set((submission.files ?? []).map((file) => file.mediaId));
+	return (
+		entries.find((entry) => {
+			const image = entry.data.screenshot;
+			return (image?.id && ids.has(image.id)) || (image?.darkVariant?.id && ids.has(image.darkVariant.id));
+		}) ?? null
+	);
+}
 
 // --- Submission fields ---
 
@@ -278,6 +303,8 @@ function ReviewPage() {
 	const [entries, setEntries] = React.useState<ShowcaseEntry[]>([]);
 	const [categories, setCategories] = React.useState<string[]>([]);
 	const [media, setMedia] = React.useState<Record<string, MediaItem>>({});
+	/* Media that couldn't be loaded, so its screenshot shows an error instead of loading forever. */
+	const [mediaFailed, setMediaFailed] = React.useState<Record<string, true>>({});
 	const [checks, setChecks] = React.useState<Record<string, CheckState>>({});
 	const [edits, setEdits] = React.useState<Record<string, Edits>>({});
 	const [outcomes, setOutcomes] = React.useState<Record<string, Outcome>>({});
@@ -312,14 +339,14 @@ function ReviewPage() {
 			} while (cursor);
 			/* Oldest first, so submissions are reviewed in the order they arrived. */
 			all.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-			const [entryPage, fields] = await Promise.all([
-				call<{ items: ShowcaseEntry[] }>(`content/${COLLECTION}?limit=100`),
+			const [allEntries, fields] = await Promise.all([
+				loadEntries(),
 				call<{ items: { slug: string; validation?: { options?: string[] } }[] }>(
 					`schema/collections/${COLLECTION}/fields`,
 				),
 			]);
 			setSubmissions(all);
-			setEntries(entryPage.items ?? []);
+			setEntries(allEntries);
 			setCategories(fields.items.find((field) => field.slug === "category")?.validation?.options ?? []);
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : String(cause));
@@ -345,7 +372,7 @@ function ReviewPage() {
 			requested.current.add(file.mediaId);
 			void call<{ item: MediaItem }>(`media/${encodeURIComponent(file.mediaId)}`).then(
 				({ item }) => setMedia((current) => ({ ...current, [item.id]: item })),
-				() => requested.current.delete(file.mediaId),
+				() => setMediaFailed((current) => ({ ...current, [file.mediaId]: true })),
 			);
 		}
 		const { url } = siteFields(selected);
@@ -396,16 +423,6 @@ function ReviewPage() {
 		return key ? (entries.find((entry) => entry.id !== ignoreId && siteKey(entry.data.url) === key) ?? null) : null;
 	}
 
-	function entryUsing(submission: Submission) {
-		const ids = new Set((submission.files ?? []).map((file) => file.mediaId));
-		return (
-			entries.find((entry) => {
-				const image = entry.data.screenshot;
-				return (image?.id && ids.has(image.id)) || (image?.darkVariant?.id && ids.has(image.darkVariant.id));
-			}) ?? null
-		);
-	}
-
 	function ask(next: Confirmation) {
 		setConfirmation(next);
 		setDialogOpen(true);
@@ -422,7 +439,9 @@ function ReviewPage() {
 			return setError(`Shorten the description to ${DESCRIPTION_MAX} characters before approving.`);
 		}
 		const duplicate = findDuplicate(url);
-		if (duplicate && !confirmed) return ask({ kind: "duplicate", submission, featured, slug: duplicate.slug });
+		if (duplicate && !confirmed) {
+			return ask({ kind: "duplicate", submission, featured, slug: duplicate.slug, draft: duplicate.status === "draft" });
+		}
 		const light = fileFor(submission, "screenshot");
 		if (!light) return setError("This submission has no screenshot, so it can't be approved here.");
 
@@ -449,28 +468,34 @@ function ReviewPage() {
 				const unique = slugify(`${slug} ${new URL(url).hostname}`);
 				created = (await call<{ item: { id: string; slug: string } }>(`content/${COLLECTION}`, { data, slug: unique, status: "draft" })).item;
 			}
+			/* Tracked from the moment it exists, so a retry after a later failure meets the duplicate check. */
+			setEntries((current) => [
+				...current,
+				{ id: created.id, slug: created.slug, status: "draft", data: { url, screenshot } },
+			]);
 			try {
 				await call(`content/${COLLECTION}/${encodeURIComponent(created.id)}/publish`, {});
 			} catch (cause) {
 				throw new Error(`Saved "${title}" as a draft but couldn't publish it: ${cause instanceof Error ? cause.message : cause}`);
 			}
-			const note = `Approved ${new Date().toISOString().slice(0, 10)} as showcase entry "${created.slug}" (${created.id}).`;
-			await forms("submissions/update", {
-				id: submission.id,
-				status: "archived",
-				notes: submission.notes ? `${submission.notes}\n${note}` : note,
-			});
-			setEntries((current) => [
-				...current,
-				{ id: created.id, slug: created.slug, status: "published", data: { url, screenshot } },
-			]);
-			setSubmissions((current) =>
-				current.map((item) => (item.id === submission.id ? { ...item, status: "archived", notes: note } : item)),
-			);
+			setEntries((current) => current.map((entry) => (entry.id === created.id ? { ...entry, status: "published" } : entry)));
+			/* The entry is live from here on, whether or not the submission archives. */
 			setOutcomes((current) => ({
 				...current,
 				[submission.id]: { kind: "approved", entryId: created.id, slug: created.slug, featured },
 			}));
+			const note = `Approved ${new Date().toISOString().slice(0, 10)} as showcase entry "${created.slug}" (${created.id}).`;
+			const notes = submission.notes ? `${submission.notes}\n${note}` : note;
+			try {
+				await forms("submissions/update", { id: submission.id, status: "archived", notes });
+			} catch (cause) {
+				throw new Error(
+					`Published "${created.slug}" but couldn't archive the submission, so archive it in Forms → Submissions: ${cause instanceof Error ? cause.message : cause}`,
+				);
+			}
+			setSubmissions((current) =>
+				current.map((item) => (item.id === submission.id ? { ...item, status: "archived", notes } : item)),
+			);
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : String(cause));
 		} finally {
@@ -479,7 +504,7 @@ function ReviewPage() {
 	}
 
 	async function reject(submission: Submission, confirmed = false) {
-		const usedBy = entryUsing(submission);
+		const usedBy = entryUsing(submission, entries);
 		if (usedBy) {
 			return setError(`Showcase entry "${usedBy.slug}" uses this submission's screenshot, so it can't be deleted.`);
 		}
@@ -487,6 +512,19 @@ function ReviewPage() {
 		setBusy("reject");
 		setError(null);
 		try {
+			/* Deleting can't be undone. The agent or another reviewer may have approved it since this page loaded. */
+			const [latest, latestEntries] = await Promise.all([
+				forms<Submission>("submissions/get", { id: submission.id }),
+				loadEntries(),
+			]);
+			setEntries(latestEntries);
+			const usedNow = entryUsing(submission, latestEntries);
+			if (usedNow) {
+				throw new Error(`Showcase entry "${usedNow.slug}" now uses this submission's screenshot, so it can't be deleted.`);
+			}
+			if (latest.status === "archived") {
+				throw new Error("This submission was archived since the page loaded. Reload the page to see where it went.");
+			}
 			await forms("submissions/delete", { id: submission.id });
 			setOutcomes((current) => ({ ...current, [submission.id]: { kind: "rejected" } }));
 		} catch (cause) {
@@ -502,6 +540,11 @@ function ReviewPage() {
 		try {
 			await forms("submissions/update", { id: submission.id, status: "read" });
 			setSubmissions((current) => current.map((item) => (item.id === submission.id ? { ...item, status: "read" } : item)));
+			/* An approval from this session no longer applies, so the queue shows its actions again. */
+			setOutcomes((current) => {
+				const { [submission.id]: _, ...rest } = current;
+				return rest;
+			});
 			setTab("queue");
 			setSelectedId(submission.id);
 		} catch (cause) {
@@ -614,11 +657,12 @@ function ReviewPage() {
 							key={selected.id}
 							submission={selected}
 							media={media}
+							mediaFailed={mediaFailed}
 							check={checks[selected.id]}
 							draft={draftFor(selected)}
 							categories={categories}
 							duplicate={findDuplicate(draftFor(selected).url, approvedEntryId(outcomes[selected.id]))}
-							entry={entryUsing(selected)}
+							entry={entryUsing(selected, entries)}
 							outcome={outcomes[selected.id]}
 							busy={busy}
 							mode={tab}
@@ -656,7 +700,9 @@ function ReviewPage() {
 					</Dialog.Title>
 					<Dialog.Description className="sr-dialog-description">
 						{confirmation?.kind === "duplicate"
-							? `The showcase already lists this site as "${confirmation.slug}".`
+							? confirmation.draft
+								? `There's already an unpublished draft for this site, "${confirmation.slug}". Publish or delete it in Showcase instead.`
+								: `The showcase already lists this site as "${confirmation.slug}".`
 							: "This deletes the submission and its screenshots."}
 					</Dialog.Description>
 					<div className="sr-dialog-actions">
@@ -689,6 +735,7 @@ function TabLabel(props: { label: string; count: number }) {
 interface DetailProps {
 	submission: Submission;
 	media: Record<string, MediaItem>;
+	mediaFailed: Record<string, true>;
 	check: CheckState | undefined;
 	draft: { title: string; url: string; description: string; category: string };
 	categories: string[];
@@ -711,7 +758,7 @@ interface DetailProps {
 }
 
 function Detail(props: DetailProps) {
-	const { submission, media, check, draft, categories, duplicate, entry, busy, mode } = props;
+	const { submission, media, mediaFailed, check, draft, categories, duplicate, entry, busy, mode } = props;
 	/* The Done tab shows a submission's archive note, even one approved in this session. */
 	const outcome = mode === "queue" ? props.outcome : undefined;
 	const [dark, setDark] = React.useState(false);
@@ -901,7 +948,13 @@ function Detail(props: DetailProps) {
 							)}
 							{!lightShot && (
 								<div className="sr-shot-empty">
-									{lightFile ? <Loader aria-label="Loading screenshot" /> : <Text variant="secondary">No screenshot</Text>}
+									{!lightFile ? (
+										<Text variant="secondary">No screenshot</Text>
+									) : mediaFailed[lightFile.mediaId] ? (
+										<Text variant="secondary">Couldn't load the screenshot. Reload the page to try again.</Text>
+									) : (
+										<Loader aria-label="Loading screenshot" />
+									)}
 								</div>
 							)}
 						</div>
@@ -970,7 +1023,7 @@ function Detail(props: DetailProps) {
 									{site.email && (
 										<>
 											{" · "}
-											<Link href={`mailto:${site.email}`}>{site.email}</Link>
+											<Link href={`mailto:${encodeURIComponent(site.email)}`}>{site.email}</Link>
 										</>
 									)}
 								</dd>
@@ -1045,7 +1098,11 @@ function Checks(props: {
 	if (mode === "queue") {
 		if (duplicate) {
 			badges.push({ label: "Already listed", tone: "error" });
-			notes.push(`The showcase lists this site as "${duplicate.slug}".`);
+			notes.push(
+				duplicate.status === "draft"
+					? `There's an unpublished draft for this site, "${duplicate.slug}".`
+					: `The showcase lists this site as "${duplicate.slug}".`,
+			);
 		} else {
 			badges.push({ label: "Not listed yet", tone: "success" });
 		}

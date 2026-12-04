@@ -2,9 +2,10 @@
 /**
  * Lets an agent review showcase submissions on emdashcms.com and act on a maintainer's decision.
  *
- *   node showcase.mjs list [--status new|read|archived|all]
+ *   node showcase.mjs list [--status open|new|read|archived|all]
  *   node showcase.mjs approve <submission-id> [--featured] [--title ...] [--url ...] [--description ...]
- *                            [--category ...] [--alt ...] [--alt-dark ...] [--draft] [--force] [--dry-run]
+ *                            [--category ...] [--alt ...] [--alt-dark ...] [--draft] [--dry-run]
+ *                            [--allow-duplicate] [--allow-archived]
  *   node showcase.mjs reject <submission-id> --confirm
  *
  * `list` gathers everything a review needs: the submission, checks on the live site, a duplicate check
@@ -16,7 +17,9 @@
  */
 
 import { execFileSync } from "node:child_process";
+import { lookup } from "node:dns/promises";
 import { mkdir, writeFile } from "node:fs/promises";
+import { isIP } from "node:net";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { parseArgs } from "node:util";
@@ -28,6 +31,11 @@ const COLLECTION = "showcase";
 const DESCRIPTION_MAX = 160;
 const SCREENSHOT_DIR = join(tmpdir(), "emdash-showcase-review");
 const SITE_TIMEOUT_MS = 15_000;
+const SITE_MAX_REDIRECTS = 5;
+/* Enough for any homepage's HTML. A site that streams more is cut off rather than read forever. */
+const SITE_MAX_BYTES = 2 * 1024 * 1024;
+/* Sites checked at once by `list`. */
+const CHECK_CONCURRENCY = 4;
 const USER_AGENT = "EmDash showcase review (+https://emdashcms.com/showcase)";
 
 /**
@@ -57,7 +65,8 @@ function parseOptions() {
 				alt: { type: "string" },
 				"alt-dark": { type: "string" },
 				draft: { type: "boolean" },
-				force: { type: "boolean" },
+				"allow-duplicate": { type: "boolean" },
+				"allow-archived": { type: "boolean" },
 				"dry-run": { type: "boolean" },
 				confirm: { type: "boolean" },
 			},
@@ -69,19 +78,18 @@ function parseOptions() {
 
 // --- Commands ---
 
-/** @param {string} status */
+/** @param {string} status "open" is everything not archived yet, which is what the review page queues. */
 async function list(status) {
-	if (!["new", "read", "archived", "all"].includes(status)) throw new Error(`Unknown status "${status}".`);
+	if (!["open", "new", "read", "archived", "all"].includes(status)) throw new Error(`Unknown status "${status}".`);
 	const form = await showcaseForm();
-	const [submissions, entries] = await Promise.all([
-		listSubmissions(form.id, status === "all" ? undefined : status),
+	const [found, entries] = await Promise.all([
+		listSubmissions(form.id, status === "all" || status === "open" ? undefined : status),
 		listShowcase(),
 	]);
-	const reviews = [];
-	for (const submission of submissions) {
+	const submissions = status === "open" ? found.filter((submission) => submission.status !== "archived") : found;
+	const reviews = await mapLimit(submissions, CHECK_CONCURRENCY, async (submission) => {
 		const site = siteFields(submission);
-		const [checks, screenshots] = await Promise.all([checkSite(site.url), saveScreenshots(submission)]);
-		reviews.push({
+		const review = {
 			id: submission.id,
 			submittedAt: submission.createdAt,
 			status: submission.status,
@@ -89,10 +97,19 @@ async function list(status) {
 			notes: submission.notes ?? null,
 			site,
 			submitter: { name: text(submission.data.name), email: text(submission.data.email) },
-			screenshots,
-			checks: { ...checks, duplicateOf: findDuplicate(entries, checks.suggestedUrl ?? site.url) },
-		});
-	}
+		};
+		/* One broken submission is reported in its own review rather than failing the whole list. */
+		try {
+			const [checks, screenshots] = await Promise.all([checkSite(site.url), saveScreenshots(submission)]);
+			return {
+				...review,
+				screenshots,
+				checks: { ...checks, duplicateOf: findDuplicate(entries, checks.suggestedUrl ?? site.url) },
+			};
+		} catch (error) {
+			return { ...review, error: error instanceof Error ? error.message : String(error) };
+		}
+	});
 	return {
 		count: reviews.length,
 		submissionsUrl: `${ADMIN_URL}/plugins/emdash-forms/submissions`,
@@ -104,8 +121,10 @@ async function list(status) {
 /** @param {string} id */
 async function approve(id) {
 	const submission = await getSubmission(id);
-	if (submission.status === "archived" && !flags.force) {
-		throw new Error("This submission is already archived, so it was probably handled. Pass --force to approve it anyway.");
+	if (submission.status === "archived" && !flags["allow-archived"]) {
+		throw new Error(
+			"This submission is already archived, so it was probably approved already. Pass --allow-archived to approve it anyway.",
+		);
 	}
 	const site = siteFields(submission);
 	const [entries, categories, checks] = await Promise.all([
@@ -117,8 +136,8 @@ async function approve(id) {
 	const url = flags.url ?? checks?.suggestedUrl ?? site.url;
 	if (!url || !isHttpUrl(url)) throw new Error(`"${url}" is not an http(s) URL. Pass --url.`);
 	const duplicate = findDuplicate(entries, url);
-	if (duplicate && !flags.force) {
-		throw new Error(`The showcase already lists this site as "${duplicate.slug}". Pass --force to add it again.`);
+	if (duplicate && !flags["allow-duplicate"]) {
+		throw new Error(`The showcase already lists this site as "${duplicate.slug}". Pass --allow-duplicate to add it again.`);
 	}
 
 	const title = (flags.title ?? site.title ?? "").trim();
@@ -249,15 +268,28 @@ async function saveScreenshots(submission) {
 	await mkdir(SCREENSHOT_DIR, { recursive: true });
 	return Promise.all(
 		(submission.files ?? []).map(async (file) => {
-			const media = await getMedia(file.mediaId);
-			const path = join(SCREENSHOT_DIR, `${submission.id}-${file.fieldName}${extname(media.storageKey)}`);
-			const res = await fetch(mediaFileUrl(media));
-			if (res.ok) await writeFile(path, Buffer.from(await res.arrayBuffer()));
+			let media;
+			let path = null;
+			try {
+				media = await getMedia(file.mediaId);
+				const res = await fetch(mediaFileUrl(media));
+				if (res.ok) {
+					path = join(SCREENSHOT_DIR, `${submission.id}-${file.fieldName}${extname(media.storageKey)}`);
+					await writeFile(path, Buffer.from(await res.arrayBuffer()));
+				}
+			} catch (error) {
+				return {
+					field: file.fieldName,
+					mediaId: file.mediaId,
+					path: null,
+					error: error instanceof Error ? error.message : String(error),
+				};
+			}
 			const { width, height } = media;
 			return {
 				field: file.fieldName,
 				mediaId: media.id,
-				path: res.ok ? path : null,
+				path,
 				width,
 				height,
 				is16by10: Boolean(width && height && Math.abs(width / height - 1.6) < 0.01),
@@ -376,45 +408,43 @@ async function checkSite(raw) {
 		return result;
 	}
 	const submitted = new URL(raw);
-	/* The checks run on the maintainer's machine, so a submitted URL must not reach their network. */
-	if (isPrivateHost(submitted.hostname)) {
-		result.error = "The submitted URL points at a private or local address.";
-		return result;
-	}
 	const candidates = [submitted];
 	/* Sites listed over https where they can be, so an http submission tries https first. */
 	if (submitted.protocol === "http:") candidates.unshift(Object.assign(new URL(raw), { protocol: "https:" }));
 
+	/** @type {URL | null} */
+	let live = null;
 	for (const candidate of candidates) {
 		try {
-			const res = await fetch(candidate, {
-				redirect: "follow",
-				headers: { "User-Agent": USER_AGENT },
-				signal: AbortSignal.timeout(SITE_TIMEOUT_MS),
-			});
+			const { res, url } = await fetchPublic(candidate, { follow: true });
+			/* The result describes the last attempt, so an earlier attempt's error doesn't linger. */
 			result.httpStatus = res.status;
-			result.finalUrl = res.url;
-			if (!res.ok) continue;
-			result.reachable = true;
+			result.finalUrl = url.href;
+			result.error = null;
+			if (!res.ok) {
+				await res.body?.cancel();
+				continue;
+			}
+			live = url;
 			if (candidate.href !== submitted.href) result.suggestedUrl = candidate.href;
 			const timing = res.headers.get("server-timing") ?? "";
 			if (timing.includes('desc="Runtime init"')) result.evidence.push("Server-Timing has EmDash's runtime entries");
-			const html = await res.text();
+			const html = await readText(res, SITE_MAX_BYTES);
 			if (html.includes("/_emdash/")) result.evidence.push("The page references /_emdash/");
 			break;
 		} catch (error) {
+			result.httpStatus = null;
 			result.error = error instanceof Error ? error.message : String(error);
 		}
 	}
-	if (!result.reachable) return result;
+	if (!live) return result;
+	result.reachable = true;
 	result.error = null;
 
 	try {
-		const admin = await fetch(new URL("/_emdash/admin", result.finalUrl ?? submitted), {
-			redirect: "manual",
-			headers: { "User-Agent": USER_AGENT },
-			signal: AbortSignal.timeout(SITE_TIMEOUT_MS),
-		});
+		/* Its redirect is the evidence, so it isn't followed. */
+		const { res: admin } = await fetchPublic(new URL("/_emdash/admin", live), { follow: false });
+		await admin.body?.cancel();
 		const location = admin.headers.get("location") ?? "";
 		if (location.includes("/_emdash/admin/login")) result.evidence.push("/_emdash/admin redirects to EmDash's sign-in");
 		else if (location.includes("cloudflareaccess.com")) result.evidence.push("/_emdash/admin is behind Cloudflare Access");
@@ -426,6 +456,58 @@ async function checkSite(raw) {
 	const strong = result.evidence.some((item) => !item.startsWith("The page references"));
 	result.emdash = strong ? "yes" : result.evidence.length ? "maybe" : "no";
 	return result;
+}
+
+/**
+ * Fetches a submitted site from the maintainer's machine without letting it reach their own network.
+ * Every hop, redirects included, must be http(s) and resolve only to public addresses.
+ * @param {URL} start
+ * @param {{ follow: boolean }} options
+ * @returns {Promise<{ res: Response, url: URL }>}
+ */
+async function fetchPublic(start, { follow }) {
+	const signal = AbortSignal.timeout(SITE_TIMEOUT_MS);
+	let url = start;
+	for (let hop = 0; hop <= SITE_MAX_REDIRECTS; hop++) {
+		await assertPublic(url);
+		const res = await fetch(url, { redirect: "manual", headers: { "User-Agent": USER_AGENT }, signal });
+		const location = res.headers.get("location");
+		if (!follow || res.status < 300 || res.status >= 400 || !location) return { res, url };
+		await res.body?.cancel();
+		url = new URL(location, url);
+	}
+	throw new Error(`The site redirected more than ${SITE_MAX_REDIRECTS} times.`);
+}
+
+/** @param {URL} url */
+async function assertPublic(url) {
+	if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error(`${url.href} isn't an http(s) URL.`);
+	const host = url.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+	const local = host === "localhost" || /\.(localhost|local|internal)$/.test(host);
+	const addresses = local ? [] : isIP(host) ? [host] : (await lookup(host, { all: true })).map((entry) => entry.address);
+	if (addresses.length === 0 || addresses.some(isPrivateAddress)) {
+		throw new Error(`${url.hostname} points at a private or local address.`);
+	}
+}
+
+/**
+ * Reads at most `limit` bytes of a response as text, then stops the download.
+ * @param {Response} res
+ * @param {number} limit
+ */
+async function readText(res, limit) {
+	if (!res.body) return "";
+	const reader = res.body.getReader();
+	const chunks = [];
+	let size = 0;
+	while (size < limit) {
+		const { done, value } = await reader.read();
+		if (done) break;
+		chunks.push(value);
+		size += value.byteLength;
+	}
+	await reader.cancel().catch(() => {});
+	return new TextDecoder().decode(Buffer.concat(chunks).subarray(0, limit));
 }
 
 // --- HTTP ---
@@ -519,15 +601,83 @@ function isHttpUrl(value) {
 	}
 }
 
-/** @param {string} hostname */
-function isPrivateHost(hostname) {
-	const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
-	if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return true;
-	if (host.includes(":")) return host === "::1" || /^(fc|fd|fe80:)/.test(host);
-	const octets = host.split(".").map(Number);
-	if (octets.length !== 4 || octets.some((octet) => !Number.isInteger(octet))) return false;
-	const [a, b] = octets;
-	return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+/**
+ * Loopback, private, link-local, shared (CGNAT), multicast and reserved addresses, including IPv4 written
+ * inside IPv6 (::ffff:127.0.0.1, ::127.0.0.1, 64:ff9b::127.0.0.1).
+ * @param {string} address
+ */
+function isPrivateAddress(address) {
+	if (isIP(address) === 4) return isPrivateIPv4(address.split(".").map(Number));
+	const groups = ipv6Groups(address);
+	if (!groups) return true;
+	const [g0, g1, g2, g3, g4, g5, g6, g7] = groups;
+	const ipv4 = [g6 >> 8, g6 & 0xff, g7 >> 8, g7 & 0xff];
+	if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && (g5 === 0 || g5 === 0xffff)) {
+		/* :: and ::1 fall in here too, as 0.0.0.0 and 0.0.0.1. */
+		return isPrivateIPv4(ipv4);
+	}
+	if (g0 === 0x64 && g1 === 0xff9b && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0) return isPrivateIPv4(ipv4);
+	return (g0 & 0xfe00) === 0xfc00 || (g0 & 0xffc0) === 0xfe80 || (g0 & 0xffc0) === 0xfec0 || (g0 & 0xff00) === 0xff00;
+}
+
+/** @param {number[]} octets */
+function isPrivateIPv4([a, b, c]) {
+	return (
+		a === 0 ||
+		a === 10 ||
+		a === 127 ||
+		a >= 224 ||
+		(a === 100 && b >= 64 && b <= 127) ||
+		(a === 169 && b === 254) ||
+		(a === 172 && b >= 16 && b <= 31) ||
+		(a === 192 && b === 168) ||
+		(a === 192 && b === 0 && c === 0) ||
+		(a === 198 && (b === 18 || b === 19))
+	);
+}
+
+/**
+ * The eight 16-bit groups of an IPv6 address, or null if it doesn't parse.
+ * @param {string} address
+ */
+function ipv6Groups(address) {
+	let value = address.toLowerCase().replace(/%.*$/, "");
+	const dotted = value.match(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+	if (dotted) {
+		const [a, b, c, d] = dotted.slice(1).map(Number);
+		value = `${value.slice(0, -dotted[0].length)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+	}
+	const halves = value.split("::");
+	if (halves.length > 2) return null;
+	const parse = (/** @type {string} */ part) => (part ? part.split(":").map((group) => Number.parseInt(group, 16)) : []);
+	const head = parse(halves[0]);
+	const tail = halves.length === 2 ? parse(halves[1]) : [];
+	const gap = 8 - head.length - tail.length;
+	if (halves.length === 1 ? gap !== 0 : gap < 1) return null;
+	const groups = [...head, ...Array(gap).fill(0), ...tail];
+	return groups.every((group) => Number.isInteger(group) && group >= 0 && group <= 0xffff) ? groups : null;
+}
+
+/**
+ * Runs `task` over `items` with at most `limit` running at once, keeping the order of `items`.
+ * @template T, R
+ * @param {T[]} items
+ * @param {number} limit
+ * @param {(item: T) => Promise<R>} task
+ * @returns {Promise<R[]>}
+ */
+async function mapLimit(items, limit, task) {
+	/** @type {R[]} */
+	const results = new Array(items.length);
+	let next = 0;
+	const worker = async () => {
+		while (next < items.length) {
+			const index = next++;
+			results[index] = await task(items[index]);
+		}
+	};
+	await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+	return results;
 }
 
 /**
@@ -569,7 +719,7 @@ function fail(message) {
 
 /* Last, so the classes and bindings above exist before a command runs. */
 try {
-	if (command === "list") print(await list(flags.status ?? "new"));
+	if (command === "list") print(await list(flags.status ?? "open"));
 	else if (command === "approve") print(await approve(requireId()));
 	else if (command === "reject") print(await reject(requireId()));
 	else fail("Usage: showcase.mjs list | approve <submission-id> | reject <submission-id> --confirm");

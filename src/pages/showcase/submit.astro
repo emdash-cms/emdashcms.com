@@ -13,7 +13,7 @@ import ShowcaseCropper from "../../components/showcase/ShowcaseCropper.astro";
 import ShowcaseHeader from "../../components/showcase/ShowcaseHeader.astro";
 import ShowcaseLayout from "../../components/showcase/ShowcaseLayout.astro";
 import ShowcaseSelect from "../../components/showcase/ShowcaseSelect.astro";
-import type { ShowcaseSite } from "../../lib/showcase";
+import { SHOWCASE_OPEN, type ShowcaseSite } from "../../lib/showcase";
 
 const previewSite: ShowcaseSite = {
 	id: "preview",
@@ -60,7 +60,10 @@ const previewSite: ShowcaseSite = {
 				<ol class="showcase-submit-steps">
 					<li>We check that the site is live, runs on EmDash and is safe for work.</li>
 					<li>We may trim the description or retake the screenshot, so every card matches.</li>
-					<li>Your site goes live in the showcase. Each month we feature a few at the top.</li>
+					<li>
+						{SHOWCASE_OPEN ? "Your site goes live in the showcase." : "Your site goes live when the showcase opens."} Each month
+						we feature a few at the top.
+					</li>
 				</ol>
 				<p class="showcase-submit-note">
 					You can ask us to update or remove your listing at any time. We may remove sites that go offline or stop
