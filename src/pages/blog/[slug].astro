@@ -1,8 +1,11 @@
 ---
 import { decodeSlug, getEmDashCollection, getEmDashEntry } from "emdash";
 import { PortableText } from "emdash/ui";
+import PostBlock from "../../components/blog/PostBlock.astro";
+import HighlightedCode from "../../components/blog/HighlightedCode.astro";
 import PostByline from "../../components/blog/PostByline.astro";
 import PostCover from "../../components/blog/PostCover.astro";
+import PostFigure from "../../components/blog/PostFigure.astro";
 import PostGrid from "../../components/blog/PostGrid.astro";
 import arrowRightSvg from "../../icons/arrow-right.svg?raw";
 import Base from "../../layouts/Base.astro";
@@ -39,7 +42,7 @@ const {
 	limit: 4,
 });
 if (recentPostsError) console.error("Failed to load posts for Keep reading:", recentPostsError);
-// Only the tags, so publishing a post purges this page but its lastModified stays its own.
+// Only the tags, so publishing a post purges this page without merging the list's other hints.
 if (Astro.cache?.enabled && recentPostsCacheHint.tags) Astro.cache.set({ tags: recentPostsCacheHint.tags });
 const morePosts = recentPosts.filter((entry) => entry.data.id !== post.data.id).slice(0, 3);
 
@@ -48,15 +51,13 @@ const minutes = readingMinutes(post.data.content);
 const authors = postAuthors(post.data.bylines);
 const tags = post.data.terms?.tag ?? [];
 const cover = post.data.featured_image;
-const coverStorageKey = typeof cover?.meta?.storageKey === "string" ? cover.meta.storageKey : undefined;
-const coverSrc = cover?.src ?? (coverStorageKey ? `/_emdash/api/media/file/${coverStorageKey}` : undefined);
-// Resolve against the canonical origin, like the canonical link, not the host that served the request.
-const coverOrigin = Astro.site ?? Astro.url;
-// Without a featured image, share the generated cover art, drawn as a PNG by ./[slug]/og.png.ts.
-const ogImage =
-	coverSrc && URL.canParse(coverSrc, coverOrigin)
-		? new URL(coverSrc, coverOrigin).href
-		: new URL(`/blog/${encodeURIComponent(post.id)}/og.png?v=${ART_VERSION}`, coverOrigin).href;
+// Every post shares its share card, drawn as a PNG by ./[slug]/og.png.ts, even when it has a featured image.
+// The card shows the title, tag and date, so its URL changes whenever the post is edited. It resolves
+// against the canonical origin, like the canonical link, not the host that served the request.
+const ogImage = new URL(
+	`/blog/${encodeURIComponent(post.id)}/og.png?v=${ART_VERSION}-${post.data.updatedAt.getTime().toString(36)}`,
+	Astro.site ?? Astro.url,
+).href;
 
 const articleMeta = {
 	publishedTime: post.data.publishedAt?.toISOString() ?? null,
@@ -90,17 +91,17 @@ const articleMeta = {
 			}
 			<h1 class="post-title" {...post.edit.title}>{post.data.title}</h1>
 			{
-				post.data.excerpt && (
-					<p class="post-dek" {...post.edit.excerpt}>
-						{post.data.excerpt}
-					</p>
-				)
-			}
-			{
 				authors.length > 0 && (
 					<div class="post-byline">
 						<PostByline authors={authors} size="post" />
 					</div>
+				)
+			}
+			{
+				post.data.excerpt && (
+					<p class="post-dek" {...post.edit.excerpt}>
+						{post.data.excerpt}
+					</p>
 				)
 			}
 			{
@@ -130,7 +131,7 @@ const articleMeta = {
 		</div>
 
 		<div class="post-prose">
-			<PortableText value={post.data.content} />
+			<PortableText value={post.data.content} components={{ block: PostBlock, type: { code: HighlightedCode, "blog.figure": PostFigure } }} />
 		</div>
 	</article>
 
@@ -271,7 +272,11 @@ const articleMeta = {
 		--byline-muted: var(--post-muted);
 		--byline-accent: var(--post-accent-text);
 
-		margin-top: var(--spacing-xl);
+		margin-top: 1.25rem;
+	}
+
+	.post-byline + .post-dek {
+		margin-top: 1.25rem;
 	}
 
 	.post-tags {
@@ -460,6 +465,46 @@ const articleMeta = {
 		border-radius: 0;
 	}
 
+	/* Room for the copy button on the first line. */
+	.post .post-prose :global(.emdash-code pre.shiki) {
+		padding-inline-end: 3rem;
+	}
+
+	/* Shiki writes both themes' colors on every token; pick one per scheme. */
+	.post .post-prose :global(.shiki span) {
+		color: var(--shiki-light);
+		font-style: var(--shiki-light-font-style);
+		font-weight: var(--shiki-light-font-weight);
+		text-decoration: var(--shiki-light-text-decoration);
+	}
+
+	:global(:root.dark) .post .post-prose :global(.shiki span) {
+		color: var(--shiki-dark);
+		font-style: var(--shiki-dark-font-style);
+		font-weight: var(--shiki-dark-font-weight);
+		text-decoration: var(--shiki-dark-text-decoration);
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not(.light)) .post .post-prose :global(.shiki span) {
+			color: var(--shiki-dark);
+			font-style: var(--shiki-dark-font-style);
+			font-weight: var(--shiki-dark-font-weight);
+			text-decoration: var(--shiki-dark-text-decoration);
+		}
+	}
+
+	/* Vesper's comment color is translucent and falls below 4.5:1, so drop the alpha. */
+	:global(:root.dark) .post .post-prose :global(.shiki span[style*="--shiki-dark:#8B8B8B94" i]) {
+		color: #8b8b8b;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not(.light)) .post .post-prose :global(.shiki span[style*="--shiki-dark:#8B8B8B94" i]) {
+			color: #8b8b8b;
+		}
+	}
+
 	.post .post-prose :global(.emdash-code code) {
 		padding: 0;
 		color: var(--color-text);
@@ -493,8 +538,37 @@ const articleMeta = {
 		border-radius: 12px;
 	}
 
+	/* The launch video breaks out of the column like a figure, framed like the cover; its caption keeps the column. */
+	.post .post-prose :global(.emdash-video) {
+		--video-width: min(60rem, 100vw - 2 * var(--spacing-lg));
+
+		width: var(--video-width);
+		margin-block: 2.5rem;
+		margin-inline: calc((100% - var(--video-width)) / 2);
+	}
+
+	.post .post-prose :global(.emdash-video video) {
+		max-height: none;
+		background: var(--post-sunken);
+		border: 1px solid var(--post-border);
+		border-radius: 18px;
+		box-shadow:
+			0 0 0 4px var(--post-ring),
+			var(--shadow-sm);
+	}
+
+	.post .post-prose :global(.emdash-video figcaption) {
+		max-width: var(--post-measure);
+		margin: 0.875rem auto 0;
+		color: var(--post-subtle);
+		font-size: var(--font-size-sm);
+		line-height: 1.5;
+		text-align: start;
+		text-wrap: pretty;
+	}
+
 	.post .post-prose :global(.emdash-table-wrapper) {
-		margin: 1.75em 0;
+		margin: 2.5rem 0;
 		border: 1px solid var(--post-line);
 		border-radius: 12px;
 	}

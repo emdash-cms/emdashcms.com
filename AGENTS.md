@@ -3,8 +3,9 @@ This is an EmDash site -- a CMS built on Astro with a full admin UI.
 ## Commands
 
 ```bash
-npx emdash dev        # Start dev server (runs migrations, seeds, generates types)
+pnpm dev              # Start dev server (astro dev; runs migrations, seeds, generates types)
 npx emdash types      # Regenerate TypeScript types from schema
+pnpm agent-skills     # Publish .agents/skills/ to /.well-known/agent-skills/ (Workers Builds runs this before deploying)
 ```
 
 The admin UI is at `http://localhost:4321/_emdash/admin`.
@@ -19,6 +20,7 @@ The admin UI is at `http://localhost:4321/_emdash/admin`.
 | `emdash-env.d.ts`        | Generated types for collections (auto-regenerated on dev server start)             |
 | `src/layouts/Base.astro` | Base layout with EmDash wiring (menus, search, page contributions)                 |
 | `src/pages/`             | Astro pages -- all server-rendered                                                 |
+| `public/.well-known/`    | Agent discovery files (`agent-skills/` is built by `pnpm agent-skills`)            |
 
 ## Skills
 
@@ -28,6 +30,7 @@ Agent skills are in `.agents/skills/`. Load them when working on specific tasks:
 - **creating-plugins** -- Building EmDash plugins with hooks, storage, admin UI, API routes, and Portable Text block types.
 - **emdash-cli** -- CLI commands for content management, seeding, type generation, and visual editing flow.
 - **writing-changelog-posts** -- Researching exact EmDash releases on GitHub and writing complete changelog posts with upgrade guidance, original PR screenshots, and contributor credit.
+- **reviewing-showcase-submissions** -- Checking sites submitted to the showcase, showing the maintainer a review card for each, and approving or rejecting them on their decision.
 
 ## Documentation
 

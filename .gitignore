@@ -4,6 +4,9 @@ node_modules/
 # Build output
 dist/
 
+# Agent skills, generated from .agents/skills/ by `pnpm agent-skills`
+public/.well-known/agent-skills/
+
 # Astro
 .astro/
 
@@ -39,3 +42,6 @@ Thumbs.db
 # Logs
 *.log
 npm-debug.log*
+
+# EmDash upgrade work order and build-generated migration manifest
+.emdash/

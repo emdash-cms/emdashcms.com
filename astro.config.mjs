@@ -2,6 +2,7 @@ import cloudflare from "@astrojs/cloudflare";
 import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import react from "@astrojs/react";
 import { access, d1, r2 } from "@emdash-cms/cloudflare";
+import { formsPlugin } from "@emdash-cms/plugin-forms";
 import icon from "astro-iconset";
 import { defineConfig, fontProviders } from "astro/config";
 import emdash from "emdash/astro";
@@ -24,7 +25,7 @@ export default defineConfig({
 				// Pre-bundle so it isn't discovered mid-render, which would trigger
 				// a Vite dep re-optimization and break in-flight worker imports
 				// under the Cloudflare dev runner (workerd).
-				include: ["astro-iconset/components"],
+				include: ["astro-iconset/components", "opentype.js"],
 			},
 		},
 	},
@@ -37,11 +38,14 @@ export default defineConfig({
 			include: {
 				ph: [
 					"app-window",
+					"browsers",
 					"chart-bar",
-					"check-circle",
 					"clock",
 					"cloud",
+					"check",
+					"check-circle",
 					"code",
+					"copy",
 					"currency-dollar",
 					"envelope",
 					"globe",
@@ -61,7 +65,12 @@ export default defineConfig({
 			// Known at build time so Astro's image service resizes media from this origin.
 			siteUrl: "https://emdashcms.com",
 			database: d1({ binding: "DB", session: "auto" }),
+			// Apply core migrations with `emdash migrate` before deploying, rather
+			// than on the first request; pending migrations make the site answer 503.
+			migrations: { runtime: "check" },
 			storage: r2({ binding: "MEDIA" }),
+			// Real-time co-editing. Rooms run in the EMDASH_ROOMS Durable Object (wrangler.jsonc).
+			coEditing: true,
 			// Cloudflare Access for admin UI auth.
 			// AUD is read at runtime from CF_ACCESS_AUDIENCE (wrangler secret).
 			// MCP + OAuth paths are bypassed by a separate Access app so EmDash's
@@ -72,6 +81,7 @@ export default defineConfig({
 				defaultRole: 30, // Author; first user auto-promoted to Admin
 			}),
 			plugins: [
+				formsPlugin(),
 				{
 					id: "marketing-blocks",
 					version: "0.1.0",
@@ -79,6 +89,21 @@ export default defineConfig({
 					// can resolve this at build time (relative paths fail because
 					// the virtual module has no on-disk location to anchor them).
 					entrypoint: new URL("./src/plugins/marketing-blocks/index.ts", import.meta.url).href,
+				},
+				{
+					id: "blog-figures",
+					version: "0.1.0",
+					entrypoint: new URL("./src/plugins/blog-figures/index.ts", import.meta.url).href,
+				},
+				{
+					id: "showcase-review",
+					version: "0.1.0",
+					entrypoint: new URL("./src/plugins/showcase-review/index.ts", import.meta.url).href,
+					// The admin's Showcase review page. See src/plugins/showcase-review/admin.tsx.
+					adminEntry: new URL("./src/plugins/showcase-review/admin.tsx", import.meta.url).href,
+					adminPages: [{ path: "/", label: "Showcase review", icon: "inbox" }],
+					capabilities: ["network:request"],
+					allowedHosts: ["*"],
 				},
 			],
 		}),
