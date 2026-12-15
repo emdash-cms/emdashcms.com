@@ -7,6 +7,12 @@ const { entry: page, cacheHint } = await getEmDashEntry("pages", "home");
 
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
+// The hero's featured-post pill comes from the posts collection. Astro sends
+// the cache headers before nested components like the hero render, so a cache
+// hint set there never reaches the response. Tag the page here instead, so
+// publishing or editing a post purges the cached home page.
+if (Astro.cache?.enabled) Astro.cache.set({ tags: ["posts"] });
+
 Astro.response.headers.set(
 	"Link",
 	[
