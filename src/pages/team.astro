@@ -1,0 +1,334 @@
+---
+import Base from "../layouts/Base.astro";
+import { maintainers, team, contributors } from "../lib/team.json";
+
+const description = "Meet the people who build EmDash, review changes and help new contributors get started.";
+const avatar = (login: string, size: number) => `https://avatars.githubusercontent.com/${login}?s=${size}`;
+---
+
+<Base title="Team" description={description}>
+	<div class="container team">
+		<header>
+			<h1>The people behind <span>EmDash</span></h1>
+			<p>{description}</p>
+		</header>
+
+		<section>
+			<h2>Maintainers <small>{maintainers.length}</small></h2>
+			<p>{maintainers[0].name} leads the project. Together, the maintainers review code and ship releases.</p>
+			<ul class="maintainers">
+				{
+					maintainers.map(({ login, name }) => (
+						<li>
+							<a href={`https://github.com/${login}`}>
+								<img src={avatar(login, 448)} width="224" height="224" alt="" />
+								{name}
+								<span>@{login}</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section>
+			<h2>Project team <small>{team.length}</small></h2>
+			<p>They triage issues, coordinate reviews and support contributors.</p>
+			<ul class="triage">
+				{
+					team.map((login) => (
+						<li>
+							<a href={`https://github.com/${login}`}>
+								<img src={avatar(login, 144)} width="68" height="68" alt="" />@{login}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section>
+			<h2>Contributors <small>{contributors.length}</small></h2>
+			<p>Every fix, translation and documentation update makes EmDash better.</p>
+			<ul class="contributors">
+				{
+					contributors.map((login) => (
+						<li>
+							<a href={`https://github.com/${login}`} aria-label={`@${login}`}>
+								<img src={avatar(login, 80)} width="32" height="32" loading="lazy" alt="" />
+							</a>
+						</li>
+					))
+				}
+			</ul>
+			<span id="contributor-name" aria-hidden="true" hidden></span>
+		</section>
+
+		<footer>
+			<a href="https://github.com/emdash-cms/emdash/blob/main/GOVERNANCE.md">How we work ↗</a>
+			<a href="https://github.com/emdash-cms/emdash/blob/main/CONTRIBUTING.md">Start contributing ↗</a>
+		</footer>
+	</div>
+</Base>
+
+<script>
+	const header = document.querySelector("[data-site-header]");
+	const tip = document.getElementById("contributor-name")!;
+	let active: HTMLAnchorElement | undefined;
+
+	function hide() {
+		tip.hidden = true;
+		active = undefined;
+	}
+
+	function position() {
+		if (!active) return;
+		const rect = active.getBoundingClientRect();
+		const edge = header?.getBoundingClientRect().bottom ?? 0;
+		if (rect.bottom < edge || rect.top > window.innerHeight) {
+			hide();
+			return;
+		}
+		const left = rect.left + (rect.width - tip.offsetWidth) / 2;
+		const top = rect.top - tip.offsetHeight - 12;
+		tip.style.left = `${Math.max(8, Math.min(left, document.documentElement.clientWidth - tip.offsetWidth - 8))}px`;
+		tip.style.top = `${top < edge + 8 ? rect.bottom + 12 : top}px`;
+	}
+
+	function show(link: HTMLAnchorElement) {
+		active = link;
+		tip.textContent = link.getAttribute("aria-label");
+		tip.hidden = false;
+		position();
+	}
+
+	const wall = document.querySelector<HTMLElement>(".contributors")!;
+	wall.addEventListener("pointerover", (event) => {
+		const link = event.target instanceof Element && event.target.closest("a");
+		if (link && event.pointerType !== "touch") show(link);
+	});
+	wall.addEventListener("focusin", ({ target }) => {
+		if (target instanceof HTMLAnchorElement && target.matches(":focus-visible")) show(target);
+	});
+	wall.addEventListener("pointerout", hide);
+	wall.addEventListener("focusout", hide);
+	window.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") hide();
+	});
+	window.addEventListener("resize", position);
+	window.addEventListener("scroll", position, { passive: true });
+</script>
+
+<style>
+	.team {
+		--space: clamp(28px, 4vw, 48px);
+		max-width: 1128px;
+		padding-top: 4.375rem;
+	}
+	header {
+		text-align: center;
+		padding: clamp(44px, 6vw, 76px) 0;
+	}
+	h1 {
+		font-size: clamp(2.125rem, 6.6vw, 4.625rem);
+		line-height: 1.07;
+		letter-spacing: -0.063em;
+	}
+	h1 span {
+		display: inline-block;
+		padding-right: 0.05em;
+		background: linear-gradient(39.25deg, #911475, #ce2f55 25%, #ff6633 51%, #f6821f 76%, #fbad41);
+		background-clip: text;
+		color: transparent;
+	}
+	p,
+	.maintainers span,
+	small {
+		color: color-mix(in srgb, var(--color-text) 72%, var(--color-bg));
+	}
+	header p {
+		margin: 1rem auto 0;
+		max-width: 510px;
+		text-wrap: balance;
+		font-size: clamp(1rem, 1.9vw, 1.125rem);
+	}
+	h2 {
+		font-size: clamp(1.375rem, 3.4vw, 2.0625rem);
+		letter-spacing: -0.05em;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	small {
+		font-size: 0.8125rem;
+		font-weight: 500;
+		border: 1px solid var(--color-border);
+		padding: 3px 7px;
+		border-radius: 20px;
+		letter-spacing: 0;
+	}
+	section {
+		padding-bottom: var(--space);
+	}
+	section + section,
+	footer {
+		border-top: 1px solid var(--color-border);
+		padding-top: var(--space);
+	}
+	section p {
+		margin-top: 6px;
+		text-wrap: pretty;
+	}
+	ul {
+		display: grid;
+		gap: clamp(12px, 2vw, 26px);
+		margin-top: var(--spacing-lg);
+		list-style: none;
+		padding: 0;
+	}
+	li {
+		min-width: 0;
+	}
+	li a {
+		display: flex;
+		align-items: center;
+		font-weight: 600;
+		letter-spacing: -0.025em;
+		line-height: 1.4;
+		overflow-wrap: anywhere;
+		border-radius: 10px;
+	}
+	img {
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: cover;
+		background: var(--color-border);
+	}
+	.maintainers {
+		grid-template-columns: repeat(5, 1fr);
+	}
+	.maintainers a {
+		flex-direction: column;
+		text-align: center;
+		font-size: clamp(0.875rem, 1.65vw, 1.125rem);
+	}
+	.maintainers img {
+		border-radius: 19%;
+		margin-bottom: 12px;
+	}
+	.maintainers span {
+		font-size: 0.8125rem;
+		font-weight: 450;
+		letter-spacing: 0;
+		margin-top: 3px;
+	}
+	.triage {
+		grid-template-columns: repeat(4, 1fr);
+	}
+	.triage a {
+		gap: 10px;
+		font-size: clamp(0.8125rem, 1.65vw, 1rem);
+	}
+	.triage img {
+		width: clamp(40px, 6vw, 68px);
+		border-radius: 50%;
+		flex: none;
+	}
+	.contributors {
+		grid-template-columns: repeat(auto-fill, minmax(27px, 1fr));
+		gap: 12px;
+	}
+	.contributors a {
+		scroll-margin-top: 6rem;
+	}
+	.contributors a,
+	.contributors img {
+		border-radius: 50%;
+	}
+	.contributors img {
+		pointer-events: none;
+	}
+	.contributors a:is(:hover, :focus-visible) img {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 2px;
+	}
+	#contributor-name {
+		position: fixed;
+		z-index: 10;
+		pointer-events: none;
+		background: var(--color-text);
+		color: var(--color-bg);
+		padding: 6px 10px;
+		border-radius: 7px;
+		font-size: 0.8125rem;
+		max-width: calc(100vw - 16px);
+		overflow-wrap: anywhere;
+	}
+	footer {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		padding-bottom: var(--space);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+	footer a:hover {
+		text-decoration: underline;
+	}
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		img {
+			transition: transform 0.16s ease;
+		}
+		li a:hover img {
+			transform: translateY(-3px);
+		}
+		.contributors a:hover img {
+			transform: scale(1.14);
+		}
+	}
+	@media (max-width: 800px) {
+		.maintainers {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 20px 12px;
+		}
+		.maintainers li {
+			width: calc((100% - 24px) / 3);
+		}
+		.triage {
+			grid-template-columns: repeat(2, 1fr);
+			row-gap: 18px;
+		}
+		.contributors {
+			grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+			gap: 11px;
+		}
+	}
+	@media (max-width: 520px) {
+		.team {
+			padding-inline: var(--spacing-md);
+		}
+		.maintainers a,
+		.triage a {
+			font-size: 0.75rem;
+		}
+		.maintainers span {
+			font-size: 0.65rem;
+		}
+		.triage img {
+			width: 34px;
+		}
+		.triage a {
+			gap: 6px;
+		}
+		section p {
+			font-size: 0.875rem;
+		}
+	}
+	@media (forced-colors: active) {
+		h1 span {
+			color: CanvasText;
+		}
+	}
+</style>
