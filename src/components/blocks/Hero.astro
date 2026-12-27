@@ -99,6 +99,15 @@ const showAgentActions = node.showAgentActions ?? (isHome && _key === "hero");
 				)}
 				{showAgentActions && (
 					<div class="hero-local-start">
+						<div class="hero-prompt-feedback" data-copy-prompt-feedback>
+							<p class="hero-prompt-copied" data-copy-prompt-copied aria-hidden="true">
+								<span class="hero-prompt-message">Prompt copied. Paste it into your coding agent.</span>
+							</p>
+							<p class="hero-prompt-failed" data-copy-prompt-failed aria-hidden="true" inert>
+								<span>Copy manually:</span>
+								<input type="text" value={copyPrompt} readonly aria-label="EmDash agent prompt to copy manually" data-copy-prompt-manual />
+							</p>
+						</div>
 						<div class="hero-install-command">
 							<span class="hero-command-prompt" aria-hidden="true">$</span>
 							<code>npm create emdash@latest</code>
@@ -109,15 +118,6 @@ const showAgentActions = node.showAgentActions ?? (isHome && _key === "hero");
 							</button>
 						</div>
 						<span class="hero-install-status" role="status" data-install-status></span>
-						<div class="hero-prompt-feedback" data-copy-prompt-feedback>
-							<p class="hero-prompt-copied" data-copy-prompt-copied aria-hidden="true">
-								<span class="hero-prompt-message">Prompt copied. Paste it into your coding agent.</span>
-							</p>
-							<p class="hero-prompt-failed" data-copy-prompt-failed aria-hidden="true" inert>
-								<span>Copy manually:</span>
-								<input type="text" value={copyPrompt} readonly aria-label="EmDash agent prompt to copy manually" data-copy-prompt-manual />
-							</p>
-						</div>
 					</div>
 				)}
 			</div>
@@ -159,7 +159,9 @@ const showAgentActions = node.showAgentActions ?? (isHome && _key === "hero");
 		if (!sheet || !canvas) return;
 		const halftone = mountHalftone(canvas);
 		const page = hero.querySelector<HTMLCanvasElement>(".hero-field");
-		const field = page && mountPageField(page, { sheet });
+		const copy = hero.querySelector<HTMLElement>(".hero-copy");
+		const headline = hero.querySelector<HTMLElement>(".hero-headline");
+		const field = page && copy && headline && mountPageField(page, { sheet, copy, headline });
 
 		// Taking a starting point, by command or by prompt, sends a ring through both.
 		hero.querySelectorAll("[data-copy-install-command], [data-copy-prompt-button]").forEach((button) =>
@@ -362,11 +364,6 @@ const showAgentActions = node.showAgentActions ?? (isHome && _key === "hero");
 		width: auto !important;
 	}
 
-	/* Keep the ring inside, so both buttons are the same height. */
-	.hero-actions :global(.copy-prompt-button) {
-		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 14%, transparent);
-	}
-
 	.hero-local-start {
 		position: relative;
 		width: 100%;
@@ -513,7 +510,7 @@ const showAgentActions = node.showAgentActions ?? (isHome && _key === "hero");
 		color: #b42318;
 	}
 
-	.hero-prompt-failed[aria-hidden="false"] {
+	.hero-prompt-feedback .hero-prompt-failed[aria-hidden="false"] {
 		pointer-events: auto;
 	}
 
@@ -639,8 +636,10 @@ const showAgentActions = node.showAgentActions ?? (isHome && _key === "hero");
 			padding-top: var(--hero-top);
 		}
 
+		/* A longer headline or larger text pushes the panel down. */
 		.hero--stage .hero-copy {
-			height: 416px;
+			min-height: 416px;
+			padding-block: 20px;
 			justify-content: center;
 		}
 

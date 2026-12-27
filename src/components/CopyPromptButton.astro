@@ -99,12 +99,26 @@ const { prompt, label = "Copy prompt" } = Astro.props;
 		resizeActiveLabel();
 		void document.fonts?.ready.then(resizeActiveLabel);
 
+		const reset = () => {
+			copyState = "idle";
+			status.textContent = "";
+			updateFeedback();
+		};
+		// The manual field covers the hero's command, so it goes once it's left.
+		// Switching windows also blurs it, but leaves it the active element.
+		manualPrompt?.addEventListener("blur", () => {
+			if (copyState === "failed" && document.activeElement !== manualPrompt) reset();
+		});
+		manualPrompt?.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") button.focus();
+			// Bring the command back before focus moves, so Tab can reach it.
+			if (event.key === "Tab" && feedback) feedback.dataset.state = "idle";
+		});
+
 		let resetTimer: number | undefined;
 		button.addEventListener("click", async () => {
 			window.clearTimeout(resetTimer);
-			status.textContent = "";
-			copyState = "idle";
-			updateFeedback();
+			reset();
 
 			try {
 				const prompt = button.dataset.prompt;
@@ -123,11 +137,7 @@ const { prompt, label = "Copy prompt" } = Astro.props;
 				return;
 			}
 
-			resetTimer = window.setTimeout(() => {
-				copyState = "idle";
-				status.textContent = "";
-				updateFeedback();
-			}, 4000);
+			resetTimer = window.setTimeout(reset, 4000);
 		});
 	});
 </script>
@@ -151,9 +161,7 @@ const { prompt, label = "Copy prompt" } = Astro.props;
 		background: var(--color-text);
 		border: 0;
 		border-radius: var(--button-radius);
-		box-shadow:
-			0 0 0 1px var(--color-text),
-			0 1px 3px rgba(0, 0, 0, 0.12);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 14%, transparent);
 		font: inherit;
 		font-size: var(--font-size-base);
 		font-weight: 500;
@@ -163,6 +171,11 @@ const { prompt, label = "Copy prompt" } = Astro.props;
 
 	.copy-prompt-button:hover {
 		background: color-mix(in srgb, var(--color-text) 86%, var(--color-bg));
+	}
+
+	.copy-prompt-button:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
 	}
 
 	.copy-prompt-labels {
@@ -198,7 +211,7 @@ const { prompt, label = "Copy prompt" } = Astro.props;
 	:global(:root.dark) .copy-prompt-button {
 		color: var(--color-text);
 		background: var(--color-bg);
-		box-shadow: 0 0 0 1px var(--color-border);
+		box-shadow: inset 0 0 0 1px var(--color-border);
 	}
 
 	:global(:root.dark) .copy-prompt-button:hover {
@@ -209,7 +222,7 @@ const { prompt, label = "Copy prompt" } = Astro.props;
 		:global(:root:not(.light)) .copy-prompt-button {
 			color: var(--color-text);
 			background: var(--color-bg);
-			box-shadow: 0 0 0 1px var(--color-border);
+			box-shadow: inset 0 0 0 1px var(--color-border);
 		}
 
 		:global(:root:not(.light)) .copy-prompt-button:hover {

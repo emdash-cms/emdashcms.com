@@ -45,10 +45,12 @@ function getRel(item: MenuItem) {
 }
 
 function getCurrent(url?: string | null) {
-	if (!url?.startsWith("/") || url === "/") return undefined;
-	const path = Astro.url.pathname;
-	if (path === url) return "page";
-	return path.startsWith(`${url}/`) ? "true" : undefined;
+	if (!url?.startsWith("/")) return undefined;
+	const target = url.replace(/\/+$/, "");
+	if (!target) return undefined;
+	const path = Astro.url.pathname.replace(/\/+$/, "");
+	if (path === target) return "page";
+	return path.startsWith(`${target}/`) ? "true" : undefined;
 }
 
 function isGitHubItem(item: MenuItem) {
@@ -176,6 +178,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 													href={item.url}
 													label={item.label}
 													description={item.description}
+													current={getCurrent(item.url)}
 													target={getTarget(item)}
 													rel={getRel(item)}
 													icon={item.icon}
@@ -246,6 +249,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 										href={item.url}
 										label={item.label}
 										description={item.description}
+										current={getCurrent(item.url)}
 										target={getTarget(item)}
 										rel={getRel(item)}
 										icon={item.icon}
@@ -443,7 +447,9 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 				if (hadFocus) openDropdown.trigger.focus();
 				return;
 			}
+			const hadFocus = nav.dataset.state === "active" && nav.contains(document.activeElement);
 			setOpen(false);
+			if (hadFocus) toggle.focus();
 		});
 
 		updateScrolled();

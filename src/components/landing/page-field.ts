@@ -28,8 +28,9 @@ const PACE = 0.55;
 
 /** Half the width of the site's content, so scenes line up with the header's edges. */
 const FRAME_HALF = 576;
-/** Space kept clear on each side of the copy's centre line, then a soft edge. */
+/** Space kept clear on each side of the copy's centre line (more for a wide headline), then a soft edge. */
 const CLEAR = 300;
+const HEADLINE_GAP = 24;
 const SOFT = 130;
 
 interface Box {
@@ -57,6 +58,10 @@ const SWEEPS: Showing["sweep"][] = [(x, y) => x * 0.8 + y * 0.2, (x, y) => y * 0
 interface Options {
 	/** The orange sheet, whose lattice the field continues. */
 	sheet: HTMLElement;
+	/** The copy above the sheet: as it grows, the sheet moves down. */
+	copy: HTMLElement;
+	/** The widest line of the copy, which scenes stay clear of. */
+	headline: HTMLElement;
 }
 
 export interface PageFieldHandle {
@@ -70,7 +75,7 @@ function hush(box: Box, x: number, y: number) {
 	return outside < 40 ? 1 - outside / 40 : 0;
 }
 
-export function mountPageField(canvas: HTMLCanvasElement, { sheet }: Options): PageFieldHandle {
+export function mountPageField(canvas: HTMLCanvasElement, { sheet, copy, headline }: Options): PageFieldHandle {
 	const ctx = canvas.getContext("2d");
 	const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 	const scheme = window.matchMedia("(prefers-color-scheme: dark)");
@@ -82,6 +87,7 @@ export function mountPageField(canvas: HTMLCanvasElement, { sheet }: Options): P
 	let ink = "#000";
 	let width = 0;
 	let height = 0;
+	let clearHalf = CLEAR;
 	let sheetBox = { left: 0, top: 0, right: 0, width: 0, height: 0 };
 	let visible = false;
 	let frame = 0;
@@ -168,7 +174,7 @@ export function mountPageField(canvas: HTMLCanvasElement, { sheet }: Options): P
 			right: snap(width - edge - 3, originX),
 			bottom: sheetBox.top - 24,
 		};
-		const roomy = centre - 300 - edge >= 40 * FINE;
+		const roomy = centre - clearHalf - edge >= 40 * FINE;
 		if (roomy) stage(area);
 		const life = showing ? (motion.matches ? RISE : clock - showing.since) : 0;
 		const presence = smooth(0, RISE, life) * (1 - smooth(RISE + STAY, RISE + STAY + SINK, life));
@@ -185,7 +191,7 @@ export function mountPageField(canvas: HTMLCanvasElement, { sheet }: Options): P
 			for (let column = 0; column < columns; column++) {
 				const x = originX + column * PITCH;
 				if (y > sheetBox.top + 14 && x > sheetBox.left && x < sheetBox.right) continue;
-				const clear = smooth(CLEAR - 20, CLEAR + SOFT, Math.abs(x - centre));
+				const clear = smooth(clearHalf - 20, clearHalf + SOFT, Math.abs(x - centre));
 				const shade = clear * header * foot;
 				if (shade < 0.02) continue;
 				const reach = Math.hypot((x - centre) * 0.8, y - sheetBox.top);
@@ -292,6 +298,9 @@ export function mountPageField(canvas: HTMLCanvasElement, { sheet }: Options): P
 			width: target.width,
 			height: target.height,
 		};
+		const text = document.createRange();
+		text.selectNodeContents(headline);
+		clearHalf = Math.max(CLEAR, text.getBoundingClientRect().width / 2 + HEADLINE_GAP);
 		draw();
 	}
 
@@ -303,6 +312,9 @@ export function mountPageField(canvas: HTMLCanvasElement, { sheet }: Options): P
 	const sizes = new ResizeObserver(measure);
 	sizes.observe(canvas);
 	sizes.observe(sheet);
+	sizes.observe(copy);
+	sizes.observe(headline);
+	void document.fonts?.ready.then(measure);
 	new IntersectionObserver(([entry]) => {
 		visible = entry?.isIntersecting ?? false;
 		sync();
