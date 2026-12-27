@@ -51,11 +51,14 @@ const ph = {
 	caretDown: '<path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/>',
 	plus: '<path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/>',
 	cube: '<path d="m223.68 66.15l-88-48.15a15.88 15.88 0 0 0-15.36 0l-88 48.17a16 16 0 0 0-8.32 14v95.64a16 16 0 0 0 8.32 14l88 48.17a15.88 15.88 0 0 0 15.36 0l88-48.17a16 16 0 0 0 8.32-14V80.18a16 16 0 0 0-8.32-14.03M128 32l80.34 44L128 120L47.66 76ZM40 90l80 43.78v85.79l-80-43.75Zm96 129.57v-85.75L216 90v85.78Z"/>',
-	shieldCheck: '<path d="M208 40H48a16 16 0 0 0-16 16v56c0 52.72 25.52 84.67 46.93 102.19c23.06 18.86 46 25.26 47 25.53a8 8 0 0 0 4.2 0c1-.27 23.91-6.67 47-25.53C198.48 196.67 224 164.72 224 112V56a16 16 0 0 0-16-16m0 72c0 37.07-13.66 67.16-40.6 89.42a129.3 129.3 0 0 1-39.4 22.2a128.3 128.3 0 0 1-38.92-21.81C61.82 179.51 48 149.3 48 112V56h160ZM82.34 141.66a8 8 0 0 1 11.32-11.32L112 148.69l50.34-50.35a8 8 0 0 1 11.32 11.32l-56 56a8 8 0 0 1-11.32 0Z"/>',
-	key: '<path d="M216.57 39.43a80 80 0 0 0-132.66 81.35L28.69 176A15.86 15.86 0 0 0 24 187.31V216a16 16 0 0 0 16 16h32a8 8 0 0 0 8-8v-16h16a8 8 0 0 0 8-8v-16h16a8 8 0 0 0 5.66-2.34l9.56-9.57A79.7 79.7 0 0 0 160 176h.1a80 80 0 0 0 56.47-136.57M224 98.1c-1.09 34.09-29.75 61.86-63.89 61.9H160a63.7 63.7 0 0 1-23.65-4.51a8 8 0 0 0-8.84 1.68L116.69 168H96a8 8 0 0 0-8 8v16H72a8 8 0 0 0-8 8v16H40v-28.69l58.83-58.82a8 8 0 0 0 1.68-8.84A63.7 63.7 0 0 1 96 95.92c0-34.14 27.81-62.8 61.9-63.89A64 64 0 0 1 224 98.1M192 76a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/>',
-	hardDrives: '<path d="M208 136H48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16m0 64H48v-48h160zm0-160H48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m0 64H48V56h160zm-16-24a12 12 0 1 1-12-12a12 12 0 0 1 12 12m0 96a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/>',
 	database: '<path d="M128 24c-53.83 0-96 24.6-96 56v96c0 31.4 42.17 56 96 56s96-24.6 96-56V80c0-31.4-42.17-56-96-56m80 104c0 9.62-7.88 19.43-21.61 26.92C170.93 163.35 150.19 168 128 168s-42.93-4.65-58.39-13.08C55.88 147.43 48 137.62 48 128v-16.64c17.06 15 46.23 24.64 80 24.64s62.94-9.68 80-24.64ZM69.61 53.08C85.07 44.65 105.81 40 128 40s42.93 4.65 58.39 13.08C200.12 60.57 208 70.38 208 80s-7.88 19.43-21.61 26.92C170.93 115.35 150.19 120 128 120s-42.93-4.65-58.39-13.08C55.88 99.43 48 89.62 48 80s7.88-19.43 21.61-26.92m116.78 149.84C170.93 211.35 150.19 216 128 216s-42.93-4.65-58.39-13.08C55.88 195.43 48 185.62 48 176v-16.64c17.06 15 46.23 24.64 80 24.64s62.94-9.68 80-24.64V176c0 9.62-7.88 19.43-21.61 26.92"/>',
 	globeSimple: '<path d="M128 24a104 104 0 1 0 104 104A104.12 104.12 0 0 0 128 24m87.62 96h-39.83c-1.79-36.51-15.85-62.33-27.38-77.6a88.19 88.19 0 0 1 67.22 77.6ZM96.23 136h63.54c-2.31 41.61-22.23 67.11-31.77 77c-9.55-9.9-29.46-35.4-31.77-77m0-16c2.31-41.61 22.23-67.11 31.77-77c9.55 9.93 29.46 35.43 31.77 77Zm11.36-77.6C96.06 57.67 82 83.49 80.21 120H40.37a88.19 88.19 0 0 1 67.22-77.6M40.37 136h39.84c1.82 36.51 15.85 62.33 27.38 77.6A88.19 88.19 0 0 1 40.37 136m108 77.6c11.53-15.27 25.56-41.09 27.38-77.6h39.84a88.19 88.19 0 0 1-67.18 77.6Z"/>',
+	fileText: '<path d="m213.66 82.34l-56-56A8 8 0 0 0 152 24H56a16 16 0 0 0-16 16v176a16 16 0 0 0 16 16h144a16 16 0 0 0 16-16V88a8 8 0 0 0-2.34-5.66M160 51.31L188.69 80H160ZM200 216H56V40h88v48a8 8 0 0 0 8 8h48zm-32-80a8 8 0 0 1-8 8H96a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8m0 32a8 8 0 0 1-8 8H96a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8"/>',
+	lockSimple: '<path d="M208 80h-32V56a48 48 0 0 0-96 0v24H48a16 16 0 0 0-16 16v112a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16V96a16 16 0 0 0-16-16M96 56a32 32 0 0 1 64 0v24H96Zm112 152H48V96h160z"/>',
+	squaresFour: '<path d="M104 40H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m0 64H56V56h48zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m0 64h-48V56h48zm-96 32H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16m0 64H56v-48h48zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16m0 64h-48v-48h48z"/>',
+	layout: '<path d="M216 40H40a16 16 0 0 0-16 16v144a16 16 0 0 0 16 16h176a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m0 16v40H40V56ZM40 112h56v88H40Zm176 88H112v-88h104z"/>',
+	webhooks: '<path d="M178.16 176h-66.84a48 48 0 1 1-85.72-36.81a8 8 0 0 1 12.8 9.61A31.7 31.7 0 0 0 32 168a32 32 0 0 0 64 0a8 8 0 0 1 8-8h74.16a16 16 0 1 1 0 16M64 184a16 16 0 0 0 14.08-23.61l35.77-58.14a8 8 0 0 0-2.62-11a32 32 0 1 1 46.1-40.06a8 8 0 1 0 14.67-6.4a48 48 0 1 0-75.62 55.33L64.44 152H64a16 16 0 0 0 0 32m128-64a48.2 48.2 0 0 0-18 3.49L142.08 71.6A16 16 0 1 0 128 80h.44l35.78 58.15a8 8 0 0 0 11 2.61A32 32 0 1 1 192 200a8 8 0 0 0 0 16a48 48 0 0 0 0-96"/>',
+	arrowsLeftRight: '<path d="m213.66 181.66l-32 32a8 8 0 0 1-11.32-11.32L188.69 184H48a8 8 0 0 1 0-16h140.69l-18.35-18.34a8 8 0 0 1 11.32-11.32l32 32a8 8 0 0 1 0 11.32m-139.32-64a8 8 0 0 0 11.32-11.32L67.31 88H208a8 8 0 0 0 0-16H67.31l18.35-18.34a8 8 0 0 0-11.32-11.32l-32 32a8 8 0 0 0 0 11.32Z"/>',
 };
 
 // MCP clients on the left of the agents illustration; `logo` keys into AgentLogos.
@@ -137,20 +140,71 @@ const scheduleDays = [30, 31, ...Array.from({ length: 12 }, (_, index) => index 
 
 // The blocks the home page is built from, as this site's plugin defines them.
 const pageBlocks = portableTextBlocks
-	.filter(({ type }) => ["marketing.hero", "marketing.capabilities", "marketing.faq"].includes(type))
-	.map(({ type, label, description }) => ({ type, label, description, selected: type === "marketing.capabilities" }));
-const shownBlock = pageBlocks.find(({ selected }) => selected);
+	.map(({ type }) => type)
+	.filter((type) => ["marketing.hero", "marketing.capabilities", "marketing.faq"].includes(type));
 
-// Capability labels as the admin's consent dialog words them.
-const consentCapabilities = ["Read your content", "Make network requests to: hooks.slack.com"];
+// What the copy says a plugin can add, each as a real plugin declares it: two of this site's
+// own, EmDash's audit log and the forms plugin. An ellipsis stands for what is left out.
+const extensionPoints = [
+	{
+		label: "Block types",
+		icon: ph.squaresFour,
+		file: ["marketing-blocks", "index.ts"],
+		code: ["portableTextBlocks: [", ...pageBlocks.map((type) => `  { type: "${type}", … },`), "],"],
+	},
+	{
+		label: "Admin pages",
+		icon: ph.layout,
+		file: ["showcase-review", "index.ts"],
+		code: ["pages: [{", '  path: "/",', '  label: "Showcase review",', '  icon: "inbox",', "}],"],
+	},
+	{
+		label: "Hooks",
+		icon: ph.webhooks,
+		file: ["audit-log", "plugin.ts"],
+		code: [
+			"hooks: {",
+			'  "content:afterSave": { … },',
+			'  "content:afterDelete": { … },',
+			'  "media:afterUpload": { … },',
+			"},",
+		],
+	},
+	{
+		label: "Storage",
+		icon: ph.database,
+		file: ["plugin-forms", "index.ts"],
+		code: ["storage: {", '  forms: { indexes: ["status", …], … },', "  submissions: { … },", "},"],
+	},
+	{
+		label: "API routes",
+		icon: ph.arrowsLeftRight,
+		file: ["showcase-review", "index.ts"],
+		code: ["routes: {", '  "check-site": {', "    handler: async (ctx) => { … },", "  },", "},"],
+	},
+];
+
+// Strings, and the keys those five go under.
+const codeTokens = /("[^"]*"|\b(?:portableTextBlocks|pages|hooks|storage|routes)(?=:))/;
+
+// A line from the code to each of the five, on a 100 by 36 grid that stretches sideways.
+const extensionTraces = [
+	"M42 0V5.5L40 12.5H12L10 19.5V36",
+	"M46 0V13.5L44 20.5H32L30 27.5V36",
+	"M50 0V36",
+	"M54 0V13.5L56 20.5H68L70 27.5V36",
+	"M58 0V5.5L60 12.5H88L90 19.5V36",
+];
+
+// What a plugin asks for, as the admin's consent dialog words it.
+const consentCapabilities = [
+	{ label: "Read your content", icon: ph.fileText },
+	{ label: "Make network requests to:", icon: ph.globeSimple, host: "hooks.slack.com" },
+];
 
 // What stays out of the plugin's reach, whatever it declares.
-const outOfReach = [
-	{ label: "Environment variables", icon: ph.key },
-	{ label: "Filesystem", icon: ph.hardDrives },
-	{ label: "Other plugins’ storage", icon: ph.database },
-	{ label: "Undeclared hosts", icon: ph.globeSimple },
-];
+const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ storage", "Undeclared hosts"];
+
 ---
 
 <section class="capabilities" id={key} aria-labelledby={headingId}>
@@ -402,38 +456,40 @@ const outOfReach = [
 						this page is a block from this site’s own plugin.
 					</p>
 				</div>
-				<div class="cap-visual visual-extend" data-extend>
+				<div class="cap-visual visual-extend">
 					<div class="extend">
 						<div class="ui plugin">
-							<p class="plugin-file"><span><span class="plugin-root">src/plugins/</span>marketing-blocks/</span>index.ts</p>
-							<code class="plugin-code">
-								<span class="plugin-line">{"{"}</span>
-								<span class="plugin-line plugin-line--in">type: <b>"<span data-block-type>{shownBlock?.type}</span>"</b>,</span>
-								<span class="plugin-line plugin-line--in">label: <b class="plugin-label">"<span data-block-label>{shownBlock?.label}</span>"</b>,</span>
-								<span class="plugin-line plugin-line--in plugin-line--long">description: <b>"<span data-block-description>{shownBlock?.description}</span>"</b>,</span>
-								<span class="plugin-line plugin-line--in plugin-line--more">fields: […],</span>
-								<span class="plugin-line">{"},"}</span>
-							</code>
-						</div>
-						<div class="ui ui--popover blocks">
-							<div role="radiogroup" aria-label="The blocks this page is built from">
-								{pageBlocks.map(({ type, label, description, selected }) => (
-									<label class="block-row">
-										<input
-											type="radio"
-											name={`${key}-block`}
-											value={type}
-											checked={selected}
-											disabled
-											data-block
-											data-description={description}
-										/>
+							{extensionPoints.map(({ file, code }) => (
+								<div class="plugin-file">
+									<p class="plugin-bar">
 										<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.cube} />
-										<span class="block-name">{label}</span>
-									</label>
-								))}
-							</div>
-							<p class="block-note"><span data-block-description>{shownBlock?.description}</span></p>
+										<span>{file[0]}<i>/{file[1]}</i></span>
+									</p>
+									<code class="plugin-code">
+										{code.map((line) => (
+											<span>
+												{line.split(codeTokens).map((part, index) => {
+													if (index % 2 === 0) return part;
+													return part.startsWith('"') ? <b>{part}</b> : <em>{part}</em>;
+												})}
+											</span>
+										))}
+									</code>
+								</div>
+							))}
+						</div>
+						<svg class="traces" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true">
+							<g>{extensionTraces.map((d) => <path d={d} />)}</g>
+							<g class="traces-picked">{extensionTraces.map((d) => <path d={d} />)}</g>
+						</svg>
+						<div class="points" role="radiogroup" aria-label="What a plugin can add">
+							{extensionPoints.map(({ label, icon }, index) => (
+								<label class="point">
+									<input type="radio" name={`${key}-point`} checked={index === 0} />
+									<span class="point-key"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={icon} /></span>
+									<span class="point-name">{label}</span>
+								</label>
+							))}
 						</div>
 					</div>
 				</div>
@@ -449,39 +505,48 @@ const outOfReach = [
 					</p>
 				</div>
 				<div class="cap-visual visual-secure" data-secure>
-					<div class="ui consent" role="group" aria-label="Installing a plugin">
-						<p class="consent-title">Plugin Permissions</p>
-						<p class="consent-sub">Slack Notify requires the following permissions:</p>
-						<ul class="consent-list">
-							{consentCapabilities.map((label) => (
-								<li>
-									<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.shieldCheck} />
-									{label}
-								</li>
-							))}
-						</ul>
-						<div class="consent-foot">
-							<button type="button" class="ui-btn ui-btn--ghost" disabled data-cancel>Cancel</button>
-							<button type="button" class="ui-btn ui-btn--primary" disabled data-accept>Accept &amp; Install</button>
+					<div class="secure">
+						<div class="install">
+							<div class="ui consent" role="group" aria-label="Installing a plugin">
+								<div class="consent-head">
+									<p class="consent-title">Plugin Permissions</p>
+									<p class="consent-sub">Slack Notify requires the following permissions:</p>
+								</div>
+								<ul class="consent-list">
+									{consentCapabilities.map(({ label, icon, host }) => (
+										<li>
+											<span class="consent-icon"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={icon} /></span>
+											<span>{label}{host && <code>{host}</code>}</span>
+										</li>
+									))}
+								</ul>
+								<div class="consent-foot">
+									<button type="button" class="ui-btn" disabled data-cancel>Cancel</button>
+									<button type="button" class="ui-btn ui-btn--primary" disabled data-accept>Accept &amp; Install</button>
+								</div>
+							</div>
+							<p class="installed"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.checkCircle} />Installed</p>
 						</div>
-					</div>
-					<div class="isolate">
-						<div class="ui isolate-plugin">
-							<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.cube} />
-							<code>slack-notify</code>
+						<div class="sandbox">
+							<svg class="sandbox-trace" viewBox="0 0 110 36" aria-hidden="true">
+								<path d="M0 .5H87.5l22 22V36" />
+								<path class="trace-live" d="M0 .5H87.5l22 22V36" pathLength="1" />
+								<circle class="trace-node" cx="32" cy=".5" r="2.5" />
+							</svg>
+							<div class="ui isolate">
+								<p class="isolate-bar">
+									<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.cube} />
+									<code>slack-notify</code>
+									<span>Isolate</span>
+								</p>
+								<p class="isolate-label">No access</p>
+								<ul>
+									{outOfReach.map((label) => (
+										<li><svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.lockSimple} />{label}</li>
+									))}
+								</ul>
+							</div>
 						</div>
-						<p>Isolate</p>
-					</div>
-					<div class="out-of-reach">
-						<p>No access</p>
-						<ul>
-							{outOfReach.map(({ label, icon }) => (
-								<li>
-									<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={icon} />
-									{label}
-								</li>
-							))}
-						</ul>
 					</div>
 				</div>
 			</div>
@@ -525,26 +590,26 @@ const outOfReach = [
 		);
 	}
 
-	/** Lets visitors edit a short line of text. Browsers without plain-text editing leave it as it is. */
-	function makeEditable(line: HTMLElement, label: string, maxLength: number, onInput: (text: string) => void) {
-		line.setAttribute("contenteditable", "plaintext-only");
-		if (!line.isContentEditable) return;
-		line.setAttribute("role", "textbox");
-		line.setAttribute("aria-label", label);
-		line.spellcheck = false;
-		line.addEventListener("beforeinput", (event) => {
+	/** Lets visitors edit the draft's title. Browsers without plain-text editing leave it as it is. */
+	function makeEditable(title: HTMLElement, onInput: (text: string) => void) {
+		title.setAttribute("contenteditable", "plaintext-only");
+		if (!title.isContentEditable) return;
+		title.setAttribute("role", "textbox");
+		title.setAttribute("aria-label", "Post title");
+		title.spellcheck = false;
+		title.addEventListener("beforeinput", (event) => {
 			const adds = event.inputType.startsWith("insert");
 			const selected = window.getSelection()?.toString().length ?? 0;
 			const added = (event.data ?? event.dataTransfer?.getData("text/plain") ?? "").length;
-			const length = (line.textContent ?? "").length - selected + added;
-			if (/Paragraph|LineBreak/.test(event.inputType) || (adds && length > maxLength)) event.preventDefault();
+			const length = (title.textContent ?? "").length - selected + added;
+			if (/Paragraph|LineBreak/.test(event.inputType) || (adds && length > 36)) event.preventDefault();
 		});
-		line.addEventListener("input", () => onInput(line.textContent ?? ""));
+		title.addEventListener("input", () => onInput(title.textContent ?? ""));
 		// Clicking anywhere in the field starts editing, not only on the words.
-		line.parentElement?.addEventListener("click", ({ target }) => {
-			if (target === line) return;
-			line.focus();
-			window.getSelection()?.selectAllChildren(line);
+		title.parentElement?.addEventListener("click", ({ target }) => {
+			if (target === title) return;
+			title.focus();
+			window.getSelection()?.selectAllChildren(title);
 			window.getSelection()?.collapseToEnd();
 		});
 	}
@@ -557,7 +622,7 @@ const outOfReach = [
 		const marked = steps.querySelectorAll<HTMLElement>("[data-marked]");
 		if (!draft || !page) return;
 
-		makeEditable(draft, "Post title", 36, (title) => (page.textContent = title));
+		makeEditable(draft, (title) => (page.textContent = title));
 
 		const bar = steps.querySelector<HTMLElement>("[data-format-bar]");
 		if (bar) bar.hidden = false;
@@ -587,35 +652,8 @@ const outOfReach = [
 		restore.addEventListener("click", () => swapText(draft, "Revision restored"));
 	});
 
-	// Picking a block shows its code, and editing its label there renames it in the list.
-	document.querySelectorAll<HTMLElement>("[data-extend]").forEach((extend) => {
-		const blocks = extend.querySelectorAll<HTMLInputElement>("[data-block]");
-		const type = extend.querySelector<HTMLElement>("[data-block-type]");
-		const label = extend.querySelector<HTMLElement>("[data-block-label]");
-		const descriptions = extend.querySelectorAll<HTMLElement>("[data-block-description]");
-		if (!type || !label) return;
-		const nameOf = (block: HTMLInputElement) => block.parentElement?.querySelector<HTMLElement>(".block-name");
-
-		blocks.forEach((block) => {
-			block.disabled = false;
-			block.addEventListener("change", () => {
-				swapText(type, block.value);
-				swapText(label, nameOf(block)?.textContent ?? "");
-				descriptions.forEach((description) => swapText(description, block.dataset.description ?? ""));
-			});
-		});
-
-		// Phones zoom in on small text being edited, so there the list does the work.
-		if (window.matchMedia("(pointer: coarse)").matches) return;
-		makeEditable(label, "Block label", 20, (text) => {
-			const picked = [...blocks].find((block) => block.checked);
-			const name = picked && nameOf(picked);
-			if (name) name.textContent = text;
-		});
-	});
-
-	// The dialog's buttons work: canceling empties the isolate, and accepting installs
-	// the plugin in it.
+	// The dialog's buttons work: canceling takes the plugin and its isolate away, and
+	// accepting installs it again.
 	document.querySelectorAll<HTMLElement>("[data-secure]").forEach((secure) => {
 		const cancel = secure.querySelector<HTMLButtonElement>("[data-cancel]");
 		const accept = secure.querySelector<HTMLButtonElement>("[data-accept]");
@@ -624,9 +662,9 @@ const outOfReach = [
 		cancel.disabled = accept.disabled = false;
 		cancel.addEventListener("click", () => secure.classList.add("is-canceled"));
 		accept.addEventListener("click", () => {
-			// Already installed? Start over from an empty isolate, so the button always answers.
+			// Already installed? Start over, so the button always answers.
 			secure.classList.add("is-canceled");
-			for (const part of secure.querySelectorAll(".consent-list, .isolate")) {
+			for (const part of secure.querySelectorAll(".installed, .sandbox")) {
 				part.getAnimations({ subtree: true }).forEach((change) => change.finish());
 			}
 			secure.classList.remove("is-canceled");
@@ -648,8 +686,9 @@ const outOfReach = [
 		--cap-ui-shadow:
 			0 1px 2px rgba(0, 0, 0, 0.04),
 			0 10px 24px -14px rgba(0, 0, 0, 0.18);
-		--cap-glass-shine: rgb(255 255 255 / 0.7);
-		--cap-glass-content: var(--cap-ui-bg);
+		--cap-trace: color-mix(in srgb, var(--color-text) 22%, var(--color-surface));
+		--cap-dot: color-mix(in srgb, var(--color-text) 13%, transparent);
+		--cap-code-bg: #161616;
 		--cap-success: #1f9d55;
 		/* Brand orange darkened for small text on light surfaces (4.5:1). */
 		--cap-accent-text: color-mix(in srgb, var(--color-primary) 72%, #000);
@@ -662,11 +701,10 @@ const outOfReach = [
 		--cap-card-border: color-mix(in srgb, var(--color-bg) 90%, var(--color-text));
 		--cap-card-ring: color-mix(in srgb, var(--color-text) 5%, transparent);
 		--cap-ui-bg: var(--color-surface-raised);
+		--cap-code-bg: var(--color-surface-raised);
 		--cap-ui-shadow:
 			0 1px 2px rgba(0, 0, 0, 0.3),
 			0 14px 28px -14px rgba(0, 0, 0, 0.7);
-		--cap-glass-shine: rgb(255 255 255 / 0.06);
-		--cap-glass-content: color-mix(in srgb, var(--color-surface-raised) 95%, var(--color-text));
 		--cap-success: #4ade80;
 		--cap-accent-text: var(--color-primary);
 	}
@@ -676,11 +714,10 @@ const outOfReach = [
 			--cap-card-border: color-mix(in srgb, var(--color-bg) 90%, var(--color-text));
 			--cap-card-ring: color-mix(in srgb, var(--color-text) 5%, transparent);
 			--cap-ui-bg: var(--color-surface-raised);
+			--cap-code-bg: var(--color-surface-raised);
 			--cap-ui-shadow:
 				0 1px 2px rgba(0, 0, 0, 0.3),
 				0 14px 28px -14px rgba(0, 0, 0, 0.7);
-			--cap-glass-shine: rgb(255 255 255 / 0.06);
-			--cap-glass-content: color-mix(in srgb, var(--color-surface-raised) 95%, var(--color-text));
 			--cap-success: #4ade80;
 			--cap-accent-text: var(--color-primary);
 		}
@@ -2041,151 +2078,160 @@ const outOfReach = [
 		}
 	}
 
-	/* ---------- Extend ---------- */
+	/* ---------- Plugins ---------- */
 
-	/* A block in the plugin's code, and the list of blocks it appears in. */
-	.cap-card--extend .visual-extend {
-		padding-bottom: 2.625rem;
+	/* Both plugin cards share the plugin directory's look: a field of dots that fades
+	   out, and thin lines between the windows. */
+	.visual-extend::before,
+	.visual-secure::before {
+		--dots-fade: radial-gradient(ellipse 58% 60% at 50% 52%, #000 25%, transparent);
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(var(--cap-dot) 1px, transparent 1.2px) center / 14px 14px;
+		-webkit-mask-image: var(--dots-fade);
+		mask-image: var(--dots-fade);
+		content: "";
+		pointer-events: none;
 	}
 
+	/* The labels stay clear of them. */
+	.visual-extend::before {
+		--dots-fade: radial-gradient(ellipse 62% 30% at 50% 58%, #000 25%, transparent);
+	}
+
+	/* A plugin's code on top, and a line from it to each thing a plugin can add.
+	   Picking one shows how it's declared. */
 	.extend {
-		display: grid;
+		position: relative;
 		width: min(100%, 24rem);
-		grid-template-columns: minmax(0, 1fr);
 		container-type: inline-size;
 	}
 
 	/* Dark in both themes, like the types above. */
 	.plugin {
+		display: grid;
 		overflow: hidden;
 		color: #f2f2f2;
 		font-family: var(--font-mono);
-		font-size: 0.6875rem;
-		background: #161616;
+		font-size: clamp(0.625rem, 3.7cqi, 0.6875rem);
+		background: var(--cap-code-bg);
 		border-color: rgb(255 255 255 / 0.09);
 	}
 
 	.plugin-file {
-		padding: 0.75rem 1rem;
-		line-height: 1;
+		grid-area: 1 / 1;
+		min-width: 0;
+		opacity: 0;
+		visibility: hidden;
+	}
+
+	.plugin-bar {
+		display: flex;
+		height: 2.5rem;
+		align-items: center;
+		gap: 0.5rem;
+		padding-inline: 0.875rem;
 		white-space: nowrap;
 		border-bottom: 1px solid rgb(255 255 255 / 0.09);
 	}
 
-	.plugin-file span {
+	.plugin-bar svg.ph {
+		width: 0.9375rem;
+		height: 0.9375rem;
 		color: #8a8a8a;
+	}
+
+	.plugin-bar i {
+		color: #8a8a8a;
+		font-style: normal;
 	}
 
 	/* Lines that run past the edge fade out. */
 	.plugin-code {
 		display: grid;
-		padding: 0.625rem 1rem 0.75rem;
+		min-height: 7.5rem;
+		align-content: start;
+		padding: 0.625rem 1rem;
+		overflow: hidden;
+		color: #b0b0b0;
 		font: inherit;
-		line-height: 1.8;
-		white-space: nowrap;
+		line-height: 1.25rem;
+		white-space: pre;
 		-webkit-mask-image: linear-gradient(to left, transparent, #000 1rem);
 		mask-image: linear-gradient(to left, transparent, #000 1rem);
 	}
 
-	.plugin-line--in {
-		padding-inline-start: 2ch;
-	}
-
-	.plugin-line--more {
-		color: #8a8a8a;
-	}
-
-	.plugin-line b {
-		color: #a3a3a3;
+	.plugin-code b {
+		color: #f2f2f2;
 		font-weight: 400;
 	}
 
-	.plugin-line b span {
-		display: inline-block;
-	}
-
-	/* The label is the name editors see. */
-	.plugin-line .plugin-label {
-		padding-block: 0.125rem;
+	.plugin-code em {
 		color: #ff9d73;
-		background: rgb(255 94 31 / 0.2);
-		border-radius: 4px;
-		cursor: text;
-		transition: box-shadow 160ms ease-out;
+		font-style: normal;
 	}
 
-	.plugin-label:focus-within {
-		box-shadow: 0 0 0 1.5px var(--color-primary);
+	.traces {
+		display: block;
+		width: 100%;
+		height: 2.25rem;
+		margin-block: 4px;
+		overflow: visible;
+		fill: none;
+		stroke: var(--cap-trace);
 	}
 
-	.plugin-label [data-block-label] {
-		outline: none;
-		caret-color: var(--color-primary);
+	:global([dir="rtl"]) .traces {
+		scale: -1 1;
 	}
 
-	/* Hangs over the code's empty corner. */
-	.blocks {
-		justify-self: end;
-		width: 15rem;
-		margin-block-start: -2.75rem;
-		margin-inline-end: 1rem;
-		padding: 0.25rem;
+	.traces path {
+		vector-effect: non-scaling-stroke;
 	}
 
-	.block-row {
+	.traces-picked path {
+		stroke: var(--color-primary);
+		opacity: 0;
+	}
+
+	.points {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+
+	.point {
 		position: relative;
-		display: flex;
-		height: 2rem;
-		align-items: center;
+		display: grid;
+		justify-items: center;
+		align-content: start;
 		gap: 0.625rem;
-		padding-inline: 0.625rem;
+		color: var(--cap-muted);
+		font-size: 0.6875rem;
 		font-weight: 500;
-		border-radius: 10px;
-		transition: background-color 140ms ease-out;
-	}
-
-	.block-row svg.ph {
-		width: 1.125rem;
-		height: 1.125rem;
-		color: var(--cap-subtle);
+		line-height: 1.3;
+		text-align: center;
+		cursor: pointer;
 		transition: color 140ms ease-out;
 	}
 
-	.block-row:has(:enabled) {
-		cursor: pointer;
+	.point-name {
+		white-space: nowrap;
 	}
 
-	/* Forced colors drop the tint and show the outline. */
-	.block-row:has(:checked) {
-		background: var(--cap-ui-tint);
-		outline: 1px solid transparent;
-		outline-offset: -1px;
-	}
-
-	.block-row:has(:checked) svg.ph {
-		color: var(--color-primary);
-	}
-
-	.block-row:has(:focus-visible) {
-		outline: 2px solid var(--color-primary);
-		outline-offset: -2px;
-	}
-
-	@media (hover: hover) {
-		.block-row:has(:enabled:not(:checked)):hover {
-			background: color-mix(in srgb, var(--color-text) 3%, transparent);
+	/* On phones each word of a label gets its own line. */
+	@container (max-width: 21rem) {
+		.plugin-bar,
+		.plugin-code {
+			padding-inline: 0.625rem;
 		}
 
-		.plugin-label:hover {
-			box-shadow: 0 0 0 1.5px var(--heat-40);
-		}
-
-		.plugin-label:focus-within:hover {
-			box-shadow: 0 0 0 1.5px var(--color-primary);
+		.point-name {
+			width: min-content;
+			white-space: normal;
 		}
 	}
 
-	.block-row input {
+	.point input {
 		position: absolute;
 		inset: 0;
 		width: 100%;
@@ -2195,97 +2241,114 @@ const outOfReach = [
 		opacity: 0;
 	}
 
-	.block-name {
-		overflow: hidden;
-		white-space: nowrap;
+	.point-key {
+		display: grid;
+		width: min(2.5rem, 15cqi);
+		aspect-ratio: 1;
+		place-items: center;
+		background: var(--cap-ui-bg);
+		border: 1px solid var(--cap-ui-border);
+		border-radius: 12px;
+		box-shadow:
+			0 0 0 4px var(--cap-card-ring),
+			var(--cap-ui-shadow);
+		transition:
+			color 140ms ease-out,
+			border-color 140ms ease-out,
+			scale 140ms ease-out;
 	}
 
-	/* A long description fades out, too. */
-	.blocks .block-note {
-		overflow: hidden;
-		height: 2.125rem;
-		margin-top: 0.25rem;
-		color: var(--cap-muted);
-		font-size: 0.75rem;
-		line-height: 2.125rem;
-		white-space: nowrap;
-		border-top: 1px solid var(--cap-line);
-	}
-
-	.block-note span {
-		display: block;
-		overflow: hidden;
-		padding-inline-start: 0.625rem;
-		-webkit-mask-image: linear-gradient(to left, transparent, #000 1rem);
-		mask-image: linear-gradient(to left, transparent, #000 1rem);
-	}
-
-	/* On phones the list hangs below the code, whose longest line it repeats anyway. */
-	@container (max-width: 22.5rem) {
-		.plugin-line--long {
-			display: none;
-		}
-
-		.plugin-code {
-			padding-bottom: 1.875rem;
-		}
-
-		.blocks {
-			justify-self: stretch;
-			width: auto;
-			margin: -1.25rem 0.75rem 0;
-		}
-	}
-
-	@container (max-width: 17.5rem) {
-		.plugin {
-			font-size: clamp(0.625rem, 4.4cqi, 0.6875rem);
-		}
-
-		.plugin-file,
-		.plugin-code {
-			padding-inline: 0.75rem;
-		}
-
-		.plugin-root {
-			display: none;
-		}
-
-		.blocks {
-			margin-inline: 0.375rem;
-		}
-	}
-
-	/* ---------- Security ---------- */
-
-	/* The permissions you approve lead into the plugin's isolate. Everything else
-	   stays outside it. */
-	.visual-secure {
-		--secure-gap: 2.25rem;
-		--isolate-wall: 0.75rem;
-		--refused-line: color-mix(in srgb, var(--color-text) 34%, transparent);
-		gap: var(--secure-gap);
-		font-size: 0.8125rem;
-		line-height: 1.4;
-	}
-
-	.visual-secure svg.ph {
+	.point-key svg.ph {
 		width: 1.125rem;
 		height: 1.125rem;
 		fill: currentColor;
 	}
 
+	.point:has(:checked) {
+		color: var(--color-text);
+	}
+
+	/* Forced colors drop the orange and show the outline. */
+	.point:has(:checked) .point-key {
+		color: var(--color-primary);
+		border-color: var(--heat-40);
+		outline: 2px solid transparent;
+		outline-offset: 2px;
+	}
+
+	.point:active .point-key {
+		scale: 0.94;
+	}
+
+	.point:has(:focus-visible) .point-key {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 2px;
+	}
+
+	@media (hover: hover) {
+		.point:hover {
+			color: var(--color-text);
+		}
+
+		.point:hover:not(:has(:checked)) .point-key {
+			border-color: color-mix(in srgb, var(--color-text) 20%, transparent);
+		}
+	}
+
+	.extend:has(.point:nth-child(1) :checked) :is(.plugin-file, .traces-picked path):nth-child(1),
+	.extend:has(.point:nth-child(2) :checked) :is(.plugin-file, .traces-picked path):nth-child(2),
+	.extend:has(.point:nth-child(3) :checked) :is(.plugin-file, .traces-picked path):nth-child(3),
+	.extend:has(.point:nth-child(4) :checked) :is(.plugin-file, .traces-picked path):nth-child(4),
+	.extend:has(.point:nth-child(5) :checked) :is(.plugin-file, .traces-picked path):nth-child(5) {
+		opacity: 1;
+		visibility: visible;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.extend:has(.point:nth-child(1) :checked) :is(.plugin-file, .traces-picked path):nth-child(1),
+		.extend:has(.point:nth-child(2) :checked) :is(.plugin-file, .traces-picked path):nth-child(2),
+		.extend:has(.point:nth-child(3) :checked) :is(.plugin-file, .traces-picked path):nth-child(3),
+		.extend:has(.point:nth-child(4) :checked) :is(.plugin-file, .traces-picked path):nth-child(4),
+		.extend:has(.point:nth-child(5) :checked) :is(.plugin-file, .traces-picked path):nth-child(5) {
+			transition: opacity 180ms ease-out;
+		}
+	}
+
+	/* ---------- Security ---------- */
+
+	/* The dialog you approve on the left. A line leads from it into the plugin's isolate. */
+	.secure {
+		position: relative;
+		display: grid;
+		width: 100%;
+		grid-template-columns: minmax(0, 19rem) 14.25rem;
+		justify-content: center;
+		align-items: start;
+		gap: var(--secure-gap);
+		--secure-gap: 4.125rem;
+	}
+
+	.install {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: center;
+	}
+
 	/* Mirrors the admin's plugin permissions dialog. */
 	.consent {
-		max-width: 17.5rem;
-		min-width: 0;
-		flex: 1 1 0;
-		padding: 1rem 1rem 0;
-		line-height: inherit;
+		width: 100%;
+		overflow: hidden;
+	}
+
+	.consent-head {
+		padding: 0.875rem 1rem 0.8125rem;
+		border-bottom: 1px solid var(--cap-line);
 	}
 
 	.consent-title {
+		font-size: 0.875rem;
 		font-weight: 600;
+		letter-spacing: -0.01em;
 	}
 
 	.consent .consent-sub {
@@ -2297,60 +2360,76 @@ const outOfReach = [
 
 	.consent-list {
 		display: grid;
-		gap: 0.625rem;
-		margin: 0.875rem 0 1rem;
-		padding: 0;
+		gap: 0.375rem;
+		margin: 0;
+		padding: 0.625rem;
 		font-weight: 500;
 		list-style: none;
 	}
 
 	.consent-list li {
-		position: relative;
 		display: flex;
+		align-items: center;
 		gap: 0.625rem;
+		padding: 0.4375rem;
+		background: var(--cap-ui-tint);
+		border-radius: 10px;
 	}
 
-	.consent-list svg.ph {
-		color: var(--color-primary);
-		transition: color 200ms ease-out;
+	.consent-list code {
+		display: block;
+		color: color-mix(in srgb, var(--color-text) 70%, transparent);
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		font-weight: 400;
 	}
 
-	/* From the dialog's edge, through the isolate's wall, to the plugin. */
-	.consent-list li::after {
-		position: absolute;
-		z-index: 1;
-		inset-block-start: 0.5625rem;
-		inset-inline-start: calc(100% + 1rem + 5px);
-		width: calc(var(--secure-gap) - 5px + var(--isolate-wall));
-		border-top: 1px solid var(--color-primary);
-		opacity: 0.55;
-		transform-origin: left;
-		content: "";
+	.consent-icon {
+		display: grid;
+		width: 2rem;
+		height: 2rem;
+		flex: 0 0 auto;
+		place-items: center;
+		background: var(--cap-ui-bg);
+		border: 1px solid var(--cap-ui-border);
+		border-radius: 8px;
 	}
 
-	:global([dir="rtl"]) .consent-list li::after {
-		transform-origin: right;
+	.consent-icon svg.ph {
+		width: 1rem;
+		height: 1rem;
 	}
 
 	.consent-foot {
 		display: flex;
 		justify-content: flex-end;
-		gap: 0.25rem;
-		margin-inline: -1rem;
+		gap: 0.375rem;
 		padding: 0.625rem;
+		background: color-mix(in srgb, var(--color-text) 2.5%, transparent);
 		border-top: 1px solid var(--cap-line);
 	}
 
 	.consent-foot .ui-btn {
-		padding: 0.375rem 0.6875rem;
+		height: 1.875rem;
+		padding: 0 0.6875rem;
+		color: var(--color-text);
 		font-family: inherit;
 		font-size: 0.75rem;
-		border: 0;
+		background: var(--cap-ui-bg);
+		border: 1px solid var(--cap-ui-border);
 		border-radius: 8px;
 		transition:
-			color 140ms ease-out,
 			background-color 140ms ease-out,
 			scale 140ms ease-out;
+	}
+
+	.consent-foot .ui-btn--primary {
+		color: #fff;
+		background: var(--color-primary);
+		border-color: color-mix(in srgb, var(--color-primary) 85%, #000);
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 0.14),
+			0 0 0 2px var(--heat-8);
 	}
 
 	.consent-foot .ui-btn:enabled {
@@ -2366,19 +2445,9 @@ const outOfReach = [
 		outline-offset: 2px;
 	}
 
-	.ui-btn--ghost {
-		color: var(--cap-muted);
-		background: transparent;
-	}
-
 	@media (hover: hover) {
-		.consent-list li:hover::after {
-			opacity: 1;
-		}
-
-		.consent-foot .ui-btn--ghost:hover {
-			color: var(--color-text);
-			background: var(--cap-ui-tint);
+		.consent-foot .ui-btn:hover {
+			background: color-mix(in srgb, var(--color-text) 4%, var(--cap-ui-bg));
 		}
 
 		.consent-foot .ui-btn--primary:hover {
@@ -2386,132 +2455,183 @@ const outOfReach = [
 		}
 	}
 
-	/* A glass case with one plugin in it. */
-	.isolate {
-		display: grid;
-		flex: 0 0 auto;
-		justify-items: center;
-		padding: calc(var(--isolate-wall) - 1px) calc(var(--isolate-wall) - 1px) 0;
-		color: color-mix(in srgb, var(--color-text) 70%, transparent);
-		background: var(--cap-ui-tint);
-		border: 1px solid var(--cap-ui-border);
-		border-radius: 22px;
-		box-shadow: inset 0 1px 0 var(--cap-glass-shine);
-		font-size: 0.75rem;
-	}
-
-	.isolate > p {
-		margin: 0;
-		line-height: 2.25rem;
-	}
-
-	.isolate-plugin {
-		display: grid;
-		width: 7rem;
-		height: 7rem;
-		place-content: center;
-		justify-items: center;
-		gap: 0.6875rem;
-		color: var(--color-text);
-		background: var(--cap-glass-content);
-		border-radius: 14px;
-		box-shadow: var(--cap-ui-shadow);
-	}
-
-	.isolate .isolate-plugin svg.ph {
-		width: 1.875rem;
-		height: 1.875rem;
-		color: var(--color-primary);
-	}
-
-	.isolate-plugin code {
-		font-family: var(--font-mono);
-		font-size: 0.6875rem;
-	}
-
-	.out-of-reach {
-		flex: 0 0 auto;
-		margin-inline-start: -0.25rem;
-		color: var(--cap-muted);
-	}
-
-	.out-of-reach p {
-		margin: 0;
-		font-size: 0.75rem;
-	}
-
-	.out-of-reach ul {
-		display: grid;
-		gap: 0.5rem;
-		margin: 0.625rem 0 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.out-of-reach li {
+	.installed {
 		position: relative;
 		display: flex;
+		width: 6.25rem;
+		height: 2rem;
 		align-items: center;
-		gap: 0.5rem;
-		white-space: nowrap;
+		justify-content: center;
+		gap: 0.375rem;
+		margin: 2.25rem 0 0;
+		font-size: 0.75rem;
+		font-weight: 500;
+		background: var(--cap-ui-bg);
+		border: 1px solid var(--cap-ui-border);
+		border-radius: var(--radius-full);
+		box-shadow: 0 0 0 3px var(--cap-card-ring);
 	}
 
-	.out-of-reach svg.ph {
+	.installed svg.ph {
 		width: 1rem;
 		height: 1rem;
-		opacity: 0.8;
+		fill: var(--cap-success);
 	}
 
-	/* Each line is long enough to reach the isolate's wall, but only its far half shows. */
-	.out-of-reach li::before {
+	/* The line down from the dialog, and the joint on it. */
+	.installed::before {
 		position: absolute;
-		inset-block-start: 50%;
-		inset-inline-end: calc(100% + 0.5rem);
-		width: calc(var(--secure-gap) - 0.75rem);
-		border-top: 1px dashed var(--refused-line);
-		clip-path: inset(-1px 0 -1px 50%);
+		inset-block-end: calc(100% + 4px);
+		inset-inline-start: 50%;
+		height: calc(2.25rem - 7px);
+		border-inline-start: 1px solid var(--cap-trace);
 		content: "";
 	}
 
-	:global([dir="rtl"]) .out-of-reach li::before {
-		clip-path: inset(-1px 50% -1px 0);
+	.installed::after {
+		position: absolute;
+		inset-block-end: calc(100% + 1rem);
+		inset-inline-start: calc(50% - 4px);
+		width: 9px;
+		height: 9px;
+		background: var(--color-surface);
+		border: 1px solid var(--cap-trace);
+		rotate: 45deg;
+		content: "";
 	}
 
-	/* Not installed: nothing is approved, and the isolate is empty. */
-	.is-canceled .consent-list svg.ph {
+	.sandbox {
+		position: relative;
+		margin-top: 8.6875rem;
+	}
+
+	/* The outline that keeps the isolate's place while it's gone. */
+	.sandbox::before {
+		position: absolute;
+		inset: 0;
+		border: 1px dashed var(--cap-trace);
+		border-radius: 16px;
+		content: "";
+	}
+
+	.sandbox-trace {
+		position: absolute;
+		inset-block-end: calc(100% + 4px);
+		inset-inline-end: calc(100% - 3rem);
+		width: 6.875rem;
+		height: 2.25rem;
+		overflow: visible;
+		fill: none;
+		stroke: var(--cap-trace);
+	}
+
+	:global([dir="rtl"]) .sandbox-trace {
+		scale: -1 1;
+	}
+
+	.trace-node {
+		fill: var(--color-surface);
+		stroke: var(--color-primary);
+	}
+
+	.trace-live {
+		stroke: var(--color-primary);
+		stroke-dasharray: 1;
+	}
+
+	.isolate {
+		padding-bottom: 0.375rem;
+	}
+
+	.isolate-bar {
+		display: flex;
+		height: 2.5rem;
+		align-items: center;
+		gap: 0.5rem;
+		padding-inline: 0.875rem 0.625rem;
+		border-bottom: 1px solid var(--cap-line);
+	}
+
+	.isolate svg.ph {
+		width: 0.9375rem;
+		height: 0.9375rem;
 		color: var(--cap-subtle);
 	}
 
-	.is-canceled .consent-list li::after,
-	.is-canceled .isolate::before {
-		scale: var(--unreached, 0 1);
+	.isolate-bar code {
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
 	}
 
-	.is-canceled .isolate-plugin {
+	.isolate-bar span {
+		margin-inline-start: auto;
+		padding: 0.125rem 0.5rem;
+		color: color-mix(in srgb, var(--color-text) 70%, transparent);
+		font-size: 0.6875rem;
+		font-weight: 600;
+		background: var(--cap-skeleton);
+		border-radius: var(--radius-full);
+	}
+
+	.isolate .isolate-label {
+		padding: 0.75rem 0.875rem 0.25rem;
+		color: var(--cap-muted);
+		font-size: 0.75rem;
+	}
+
+	.isolate ul {
+		margin: 0;
+		padding: 0 0.875rem;
+		list-style: none;
+	}
+
+	.isolate li {
+		display: flex;
+		height: 2.125rem;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	.isolate li + li {
+		border-top: 1px solid var(--cap-line);
+	}
+
+	/* Not installed: the isolate is gone, and an outline keeps its place. */
+	.is-canceled .installed,
+	.is-canceled .isolate {
 		opacity: 0;
-		transform: scale(0.94);
+		scale: 0.97;
 		visibility: hidden;
 	}
 
-	/* Accepting: the approved permissions reach into the isolate, and the plugin
-	   lands in it. Canceling takes both back. */
+	.is-canceled .trace-live {
+		stroke-dashoffset: 1;
+	}
+
+	.is-canceled .trace-node {
+		stroke: var(--cap-trace);
+	}
+
 	@media (prefers-reduced-motion: no-preference) {
-		.consent-list li::after,
-		.isolate::before {
-			transition:
-				opacity 160ms ease-out,
-				scale 260ms cubic-bezier(0.22, 1, 0.36, 1);
+		.trace-live {
+			transition: stroke-dashoffset 260ms ease-out;
 		}
 
-		.isolate-plugin {
-			transition:
-				opacity 200ms ease-out 120ms,
-				transform 260ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
-				visibility 200ms 120ms;
+		.trace-node {
+			transition: stroke 120ms ease-out;
 		}
 
-		.is-canceled .isolate-plugin {
-			transition-delay: 0ms;
+		.installed,
+		.isolate {
+			transition:
+				opacity 200ms ease-out,
+				scale 260ms cubic-bezier(0.22, 1, 0.36, 1),
+				visibility 200ms;
+		}
+
+		/* The line gets there first. */
+		.visual-secure:not(.is-canceled) .isolate {
+			transition-delay: 160ms;
 		}
 	}
 
@@ -2620,8 +2740,7 @@ const outOfReach = [
 		}
 
 		.cap-card--secure .cap-visual {
-			min-height: 0;
-			padding-block: 2.5rem;
+			padding-block: 3rem;
 			padding-inline-start: 1.5rem;
 		}
 	}
@@ -2629,83 +2748,26 @@ const outOfReach = [
 	/* ---------- Narrow screens: the plugin's isolate sits under its dialog ---------- */
 
 	@media (max-width: 759.98px) {
-		.visual-secure {
-			--secure-gap: 1.75rem;
-			flex-direction: column;
-			align-items: stretch;
-			width: min(100%, 27rem);
-			margin-inline: auto;
+		.secure {
+			grid-template-columns: minmax(0, 27rem);
+			gap: 2.25rem;
 		}
 
-		.consent {
-			max-width: none;
-			flex: none;
-		}
-
-		.consent-list li::after,
-		.out-of-reach li::before {
-			display: none;
-		}
-
-		.isolate,
-		.out-of-reach {
-			position: relative;
-		}
-
-		.isolate {
-			justify-items: stretch;
-			text-align: center;
-		}
-
-		.isolate-plugin {
-			display: flex;
-			width: auto;
-			height: 4rem;
-			align-items: center;
-			justify-content: center;
-		}
-
-		.isolate .isolate-plugin svg.ph {
-			width: 1.5rem;
-			height: 1.5rem;
-		}
-
-		.isolate-plugin code {
-			font-size: 0.75rem;
-		}
-
-		/* One line in, and one that stops short. */
-		.isolate::before,
-		.out-of-reach::before {
-			position: absolute;
-			z-index: 1;
-			inset-inline-start: calc(50% - 0.5px);
-			content: "";
-		}
-
-		.isolate::before {
-			--unreached: 1 0;
-			inset-block-end: calc(100% - var(--isolate-wall));
-			height: calc(var(--secure-gap) - 5px + var(--isolate-wall));
-			border-inline-start: 1px solid var(--color-primary);
-			opacity: 0.55;
-			transform-origin: top;
-		}
-
-		.out-of-reach {
-			align-self: center;
+		.sandbox {
 			margin: 0;
 		}
 
-		.out-of-reach::before {
-			inset-block-end: calc(100% + 0.25rem);
-			height: calc(var(--secure-gap) - 0.25rem);
-			border-inline-start: 1px dashed var(--refused-line);
-			clip-path: inset(50% -1px 0);
+		.sandbox-trace {
+			display: none;
 		}
 
-		.out-of-reach p {
-			text-align: center;
+		.isolate::before {
+			position: absolute;
+			inset-block-end: calc(100% + 5px);
+			inset-inline-start: 50%;
+			height: calc(2.25rem - 7px);
+			border-inline-start: 1px solid var(--color-primary);
+			content: "";
 		}
 	}
 
@@ -2734,10 +2796,6 @@ const outOfReach = [
 			flex-direction: column;
 			align-items: stretch;
 			gap: 1.25rem;
-			padding-bottom: var(--spacing-xl);
-		}
-
-		.cap-card--extend .visual-extend {
 			padding-bottom: var(--spacing-xl);
 		}
 
