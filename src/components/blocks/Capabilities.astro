@@ -12,10 +12,8 @@
 import AgentLogos from "../AgentLogos.astro";
 import PostCover from "../blog/PostCover.astro";
 import { capabilitiesDefaults, portableTextBlocks } from "../../plugins/marketing-blocks/index.ts";
-// The code below is read from these files at build time, so it can't drift from
-// the source it shows.
+// Read at build time, so the types shown can't drift from the generated ones.
 import envTypesSource from "../../../emdash-env.d.ts?raw";
-import pluginSource from "../../plugins/marketing-blocks/index.ts?raw";
 
 interface Props {
 	node: {
@@ -35,43 +33,6 @@ const headline = (typeof node.headline === "string" && node.headline.trim()) || 
 const subheadline =
 	typeof node.subheadline === "string" ? node.subheadline.trim() : capabilitiesDefaults.subheadline;
 
-const escapeHtml = (text: string) =>
-	text.replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char] ?? char);
-
-/**
- * `length` lines of `source`, starting `offset` lines from the first line that
- * contains `anchor`, dedented, with tabs shown as two spaces. `start` is the
- * first line's 1-based number. A missing anchor yields an empty window.
- */
-function sourceWindow(source: string, anchor: string, length: number, offset = 0) {
-	const all = source.split("\n");
-	const found = all.findIndex((line) => line.includes(anchor));
-	if (found < 0) return { start: 1, lines: [] as string[] };
-	const from = Math.max(0, found + offset);
-	const lines = all.slice(from, from + length);
-	const indent = Math.min(...lines.filter((line) => line.trim()).map((line) => line.search(/\S/)));
-	return {
-		start: from + 1,
-		lines: lines.map((line) => line.slice(indent).replace(/^\t+/, (tabs) => "  ".repeat(tabs.length))),
-	};
-}
-
-/** Wrap each named-group match of `pattern` in a `tok-<group>` span. */
-function highlight(line: string, pattern: RegExp) {
-	let html = "";
-	let last = 0;
-	for (const match of line.matchAll(pattern)) {
-		const [kind, text] = Object.entries(match.groups ?? {}).find(([, value]) => value !== undefined) ?? [];
-		if (!kind || text === undefined || match.index === undefined) continue;
-		html += `${escapeHtml(line.slice(last, match.index))}<span class="tok-${kind}">${escapeHtml(text)}</span>`;
-		last = match.index + match[0].length;
-	}
-	return html + escapeHtml(line.slice(last));
-}
-
-// Plugin source: strings and line comments.
-const sourceTokens = /(?<s>"(?:[^"\\]|\\.)*")|(?<c>\/\/.*$)/g;
-
 // Phosphor icons (regular weight unless noted), copied from @phosphor-icons/react:
 // the same set the EmDash admin uses. Filled paths on a 256 viewBox; render with
 // `<svg class="ph" viewBox="0 0 256 256">`.
@@ -90,7 +51,6 @@ const ph = {
 	caretDown: '<path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/>',
 	plus: '<path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/>',
 	cube: '<path d="m223.68 66.15l-88-48.15a15.88 15.88 0 0 0-15.36 0l-88 48.17a16 16 0 0 0-8.32 14v95.64a16 16 0 0 0 8.32 14l88 48.17a15.88 15.88 0 0 0 15.36 0l88-48.17a16 16 0 0 0 8.32-14V80.18a16 16 0 0 0-8.32-14.03M128 32l80.34 44L128 120L47.66 76ZM40 90l80 43.78v85.79l-80-43.75Zm96 129.57v-85.75L216 90v85.78Z"/>',
-	stack: '<path d="M230.91 172a8 8 0 0 1-2.91 10.91l-96 56a8 8 0 0 1-8.06 0l-96-56A8 8 0 0 1 36 169.09l92 53.65l92-53.65a8 8 0 0 1 10.91 2.91M220 121.09l-92 53.65l-92-53.65a8 8 0 0 0-8 13.82l96 56a8 8 0 0 0 8.06 0l96-56a8 8 0 1 0-8.06-13.82M24 80a8 8 0 0 1 4-6.91l96-56a8 8 0 0 1 8.06 0l96 56a8 8 0 0 1 0 13.82l-96 56a8 8 0 0 1-8.06 0l-96-56A8 8 0 0 1 24 80m23.88 0L128 126.74L208.12 80L128 33.26Z"/>',
 	shieldCheck: '<path d="M208 40H48a16 16 0 0 0-16 16v56c0 52.72 25.52 84.67 46.93 102.19c23.06 18.86 46 25.26 47 25.53a8 8 0 0 0 4.2 0c1-.27 23.91-6.67 47-25.53C198.48 196.67 224 164.72 224 112V56a16 16 0 0 0-16-16m0 72c0 37.07-13.66 67.16-40.6 89.42a129.3 129.3 0 0 1-39.4 22.2a128.3 128.3 0 0 1-38.92-21.81C61.82 179.51 48 149.3 48 112V56h160ZM82.34 141.66a8 8 0 0 1 11.32-11.32L112 148.69l50.34-50.35a8 8 0 0 1 11.32 11.32l-56 56a8 8 0 0 1-11.32 0Z"/>',
 	key: '<path d="M216.57 39.43a80 80 0 0 0-132.66 81.35L28.69 176A15.86 15.86 0 0 0 24 187.31V216a16 16 0 0 0 16 16h32a8 8 0 0 0 8-8v-16h16a8 8 0 0 0 8-8v-16h16a8 8 0 0 0 5.66-2.34l9.56-9.57A79.7 79.7 0 0 0 160 176h.1a80 80 0 0 0 56.47-136.57M224 98.1c-1.09 34.09-29.75 61.86-63.89 61.9H160a63.7 63.7 0 0 1-23.65-4.51a8 8 0 0 0-8.84 1.68L116.69 168H96a8 8 0 0 0-8 8v16H72a8 8 0 0 0-8 8v16H40v-28.69l58.83-58.82a8 8 0 0 0 1.68-8.84A63.7 63.7 0 0 1 96 95.92c0-34.14 27.81-62.8 61.9-63.89A64 64 0 0 1 224 98.1M192 76a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/>',
 	hardDrives: '<path d="M208 136H48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16m0 64H48v-48h160zm0-160H48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m0 64H48V56h160zm-16-24a12 12 0 1 1-12-12a12 12 0 0 1 12 12m0 96a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/>',
@@ -107,30 +67,30 @@ const agentClients = [
 	{ label: "Any MCP client" },
 ] as const;
 
-// The agent's run: each step, then the real EmDash MCP tool behind it. `at` and
-// `took` are milliseconds into the run-through that plays on scroll.
+// The agent's steps, each with the real EmDash MCP tool behind it.
 const agentSteps = [
-	{ label: "Check for duplicates", tool: "search", at: 700, took: 1500 },
-	{ label: "Create draft", tool: "content_create", at: 2300, took: 2400 },
-	{ label: "Schedule for June 1", tool: "content_schedule", at: 4800, took: 1500 },
+	{ label: "Check for duplicates", tool: "search" },
+	{ label: "Create draft", tool: "content_create" },
+	{ label: "Schedule for June 1", tool: "content_schedule" },
 ];
 
 // The Astro and WordPress marks (24px viewBox), from Simple Icons.
 const astroMark = '<path d="M8.358 20.162c-1.186-1.07-1.532-3.316-1.038-4.944.856 1.026 2.043 1.352 3.272 1.535 1.897.283 3.76.177 5.522-.678.202-.098.388-.229.608-.36.166.473.209.95.151 1.437-.14 1.185-.738 2.1-1.688 2.794-.38.277-.782.525-1.175.787-1.205.804-1.531 1.747-1.078 3.119l.044.148a3.158 3.158 0 0 1-1.407-1.188 3.31 3.31 0 0 1-.544-1.815c-.004-.32-.004-.642-.048-.958-.106-.769-.472-1.113-1.161-1.133-.707-.02-1.267.411-1.415 1.09-.012.053-.028.104-.045.165h.002zm-5.961-4.445s3.24-1.575 6.49-1.575l2.451-7.565c.092-.366.36-.614.662-.614.302 0 .57.248.662.614l2.45 7.565c3.85 0 6.491 1.575 6.491 1.575L16.088.727C15.93.285 15.663 0 15.303 0H8.697c-.36 0-.615.285-.784.727l-5.516 14.99z"/>';
 const wordpressMark = '<path d="M21.469 6.825c.84 1.537 1.318 3.3 1.318 5.175 0 3.979-2.156 7.456-5.363 9.325l3.295-9.527c.615-1.54.82-2.771.82-3.864 0-.405-.026-.78-.07-1.11m-7.981.105c.647-.03 1.232-.105 1.232-.105.582-.075.514-.93-.067-.899 0 0-1.755.135-2.88.135-1.064 0-2.85-.15-2.85-.15-.585-.03-.661.855-.075.885 0 0 .54.061 1.125.09l1.68 4.605-2.37 7.08L5.354 6.9c.649-.03 1.234-.1 1.234-.1.585-.075.516-.93-.065-.896 0 0-1.746.138-2.874.138-.2 0-.438-.008-.69-.015C4.911 3.15 8.235 1.215 12 1.215c2.809 0 5.365 1.072 7.286 2.833-.046-.003-.091-.009-.141-.009-1.06 0-1.812.923-1.812 1.914 0 .89.513 1.643 1.06 2.531.411.72.89 1.643.89 2.977 0 .915-.354 1.994-.821 3.479l-1.075 3.585-3.9-11.61.001.014zM12 22.784c-1.059 0-2.081-.153-3.048-.437l3.237-9.406 3.315 9.087c.024.053.05.101.078.149-1.12.393-2.325.609-3.582.609M1.211 12c0-1.564.336-3.05.935-4.39L7.29 21.709C3.694 19.96 1.212 16.271 1.211 12M12 0C5.385 0 0 5.385 0 12s5.385 12 12 12 12-5.385 12-12S18.615 0 12 0"/>';
 
-// What the importer brings over, under the names, icons, and order of the admin
-// sidebar. The import runs top to bottom, `at` milliseconds into the run-through.
+// What the importer brings over, under the names, icons, and order of the admin sidebar.
 const importRows = [
-	{ label: "Pages", icon: ph.browser, count: 24, at: 600 },
-	{ label: "Posts", icon: ph.newspaper, count: 104, at: 1300 },
-	{ label: "Media", icon: ph.imagesSquare, count: 342, at: 2000 },
-	{ label: "Categories", icon: ph.folders, count: 12, at: 2700 },
-	{ label: "Tags", icon: ph.tag, count: 24, at: 3400 },
+	{ label: "Pages", icon: ph.browser, count: 24 },
+	{ label: "Posts", icon: ph.newspaper, count: 104 },
+	{ label: "Media", icon: ph.imagesSquare, count: 342 },
+	{ label: "Categories", icon: ph.folders, count: 12 },
+	{ label: "Tags", icon: ph.tag, count: 24 },
 ];
 
 // The generated type of a Post field, from this site's `emdash-env.d.ts`.
-const postTypes = sourceWindow(envTypesSource, "export interface Post {", 14).lines.map((line) => line.trim());
+const envLines = envTypesSource.split("\n").map((line) => line.trim());
+const postStart = envLines.indexOf("export interface Post {");
+const postTypes = postStart < 0 ? [] : envLines.slice(postStart, envLines.indexOf("}", postStart));
 const typeOf = (slug: string) => {
 	const [name = "", type = ""] = (postTypes.find((line) => line.startsWith(slug)) ?? "").split(/(?<=:) /);
 	return { name, type: type.replace(";", "") };
@@ -160,18 +120,12 @@ const typeLines = [
 /** Seeds the example post's cover: a sun on the horizon. */
 const coverSeed = "less-software";
 
-/** Marks a field's place in a skin, and when it fills in during the run-through. */
-const place = (field: number, step: number) => ({
-	"data-field": field,
-	style: `--at: ${250 + step * 850 + field * 130}ms`,
-});
-
-// A post's history, oldest first. The run-through adds each one `at` milliseconds in.
+// A post's history, oldest first.
 const history = [
-	{ time: "Mar 12", label: "Published", at: 200 },
-	{ time: "Yesterday", label: "Revision saved", at: 700, restorable: true },
-	{ time: "Just now", label: "Draft saved", at: 1300, current: true },
-	{ time: "Jun 1", label: "Scheduled", at: 5000, upcoming: true },
+	{ time: "Mar 12", label: "Published" },
+	{ time: "Yesterday", label: "Revision saved", restorable: true },
+	{ time: "Just now", label: "Draft saved", current: true },
+	{ time: "Jun 1", label: "Scheduled", upcoming: true },
 ];
 
 // The first two weeks of June 2027, as the date picker shows them.
@@ -181,38 +135,22 @@ const scheduleDays = [30, 31, ...Array.from({ length: 12 }, (_, index) => index 
 	selected: index === 2,
 }));
 
-// The Capabilities block's definition in this site's plugin. `thread` marks
-// the label the slash menu shows.
-const blockWindow = sourceWindow(pluginSource, 'type: "marketing.capabilities"', 8, -1);
-const blockLines = blockWindow.lines.map((line) => ({
-	html: highlight(line, sourceTokens),
-	thread: line.trimStart().startsWith("label:"),
-}));
-
-// A window onto the editor's slash menu: the built-in Section command, then
-// this site's plugin blocks in registration order (more follow below the fold).
-// Plugin blocks without an icon get the admin's default Cube.
-const slashItems = [
-	{ label: "Section", description: "Insert a reusable section", icon: ph.stack, active: false },
-	...portableTextBlocks.slice(0, 3).map((block) => ({
-		label: block.label,
-		description: block.description ?? `Embed a ${block.label}`,
-		icon: ph.cube,
-		active: block.type === "marketing.capabilities",
-	})),
-];
-const slashSummary = slashItems.map((item) => item.label);
+// The blocks the home page is built from, as this site's plugin defines them.
+const pageBlocks = portableTextBlocks
+	.filter(({ type }) => ["marketing.hero", "marketing.capabilities", "marketing.faq"].includes(type))
+	.map(({ type, label, description }) => ({ type, label, description, selected: type === "marketing.capabilities" }));
+const shownBlock = pageBlocks.find(({ selected }) => selected);
 
 // Capability labels as the admin's consent dialog words them.
 const consentCapabilities = ["Read your content", "Make network requests to: hooks.slack.com"];
 
-const isolateDenied = [
+// What stays out of the plugin's reach, whatever it declares.
+const outOfReach = [
 	{ label: "Environment variables", icon: ph.key },
 	{ label: "Filesystem", icon: ph.hardDrives },
 	{ label: "Other plugins’ storage", icon: ph.database },
 	{ label: "Undeclared hosts", icon: ph.globeSimple },
 ];
-
 ---
 
 <section class="capabilities" id={key} aria-labelledby={headingId}>
@@ -239,26 +177,26 @@ const isolateDenied = [
 				</div>
 
 				<div class="steps-stage">
-					<ol class="steps" aria-label="A post, from its fields to its page" data-run-through>
+					<ol class="steps" aria-label="A post, from its fields to its page">
 						<li class="step">
 							<div class="skin skin--model">
-								<p class="skin-cover" {...place(0, 0)}>
+								<p class="skin-cover" data-field={0}>
 									<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.imagesSquare} />
 									<span>Featured image</span><span>Image</span>
 								</p>
 								{postFields.map((field, index) => (
-									<p class="skin-field" {...place(index + 1, 0)}><span>{field.label}</span><span>{field.kind}</span></p>
+									<p class="skin-field" data-field={index + 1}><span>{field.label}</span><span>{field.kind}</span></p>
 								))}
 							</div>
 							<p class="step-caption"><strong>Model</strong><span>Fields defined in the admin</span></p>
 						</li>
 						<li class="step">
-							<span class="step-arrow" aria-hidden="true" style="--at: 950ms"><svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} /></span>
+							<span class="step-arrow" aria-hidden="true"><svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} /></span>
 							<div class="skin skin--edit">
-								<div class="skin-cover" {...place(0, 1)}><PostCover slug={coverSeed} variant="card" /></div>
-								<p class="skin-field skin-title" {...place(1, 1)}><span class="draft-title" data-draft-title>Small tools, big impact</span><span class="caret" aria-hidden="true"></span></p>
-								<p class="skin-field" {...place(2, 1)}>Notes on building software that does less, and does it well.</p>
-								<p class="skin-field skin-content" {...place(3, 1)}>
+								<div class="skin-cover" data-field={0}><PostCover slug={coverSeed} variant="card" /></div>
+								<p class="skin-field skin-title" data-field={1}><span class="draft-title" data-draft-title>Small tools, big impact</span><span class="caret" aria-hidden="true"></span></p>
+								<p class="skin-field" data-field={2}>Notes on building software that does less, and does it well.</p>
+								<p class="skin-field skin-content" data-field={3}>
 									<span class="selection"><span class="is-bold" data-marked>The best tools</span><span class="format-bar" role="group" aria-label="Format the selected words" hidden data-format-bar>
 										<button type="button" aria-pressed="true" aria-label="Bold" data-format="is-bold"><b>B</b></button>
 										<button type="button" aria-pressed="false" aria-label="Italic" data-format="is-italic"><i>I</i></button>
@@ -269,14 +207,13 @@ const isolateDenied = [
 							<p class="step-caption"><strong>Edit</strong><span>Drafts, revisions, and preview</span></p>
 						</li>
 						<li class="step">
-							<span class="step-arrow" aria-hidden="true" style="--at: 1800ms"><svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} /></span>
+							<span class="step-arrow" aria-hidden="true"><svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} /></span>
 							<div class="skin skin--types">
-								<p class="type-line" style="--at: 1950ms"><i>export interface</i> Post {"{"}</p>
-								{typeLines.map(({ name, type, field }, index) => (
+								<p class="type-line"><i>export interface</i> Post {"{"}</p>
+								{typeLines.map(({ name, type, field }) => (
 									<p
 										class:list={["type-line", "type-line--in", { "type-line--entry": field === undefined }]}
 										data-field={field}
-										style={`--at: ${2000 + index * 60}ms`}
 									>
 										{field === 0 ? (
 											<Fragment>
@@ -291,18 +228,18 @@ const isolateDenied = [
 										)}
 									</p>
 								))}
-								<p class="type-line" style="--at: 2600ms">{"}"}</p>
+								<p class="type-line">{"}"}</p>
 							</div>
 							<p class="step-caption"><strong>Type</strong><span>Types generated from your schema</span></p>
 						</li>
 						<li class="step">
-							<span class="step-arrow" aria-hidden="true" style="--at: 2650ms"><svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} /></span>
+							<span class="step-arrow" aria-hidden="true"><svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} /></span>
 							<div class="skin skin--page">
-								<div class="skin-cover" {...place(0, 3)}><PostCover slug={coverSeed} variant="card" /></div>
-								<p class="skin-field skin-meta" style="--at: 2930ms">Blog · June 1</p>
-								<p class="skin-field skin-title" data-page-title {...place(1, 3)}>Small tools, big impact</p>
-								<p class="skin-field skin-excerpt" {...place(2, 3)}>Notes on building software that does less, and does it well.</p>
-								<p class="skin-field skin-content" {...place(3, 3)} data-run-last><span class="is-bold" data-marked>The best tools</span> do one thing well.</p>
+								<div class="skin-cover" data-field={0}><PostCover slug={coverSeed} variant="card" /></div>
+								<p class="skin-field skin-meta">Blog · June 1</p>
+								<p class="skin-field skin-title" data-page-title data-field={1}>Small tools, big impact</p>
+								<p class="skin-field skin-excerpt" data-field={2}>Notes on building software that does less, and does it well.</p>
+								<p class="skin-field skin-content" data-field={3}><span class="is-bold" data-marked>The best tools</span> do one thing well.</p>
 							</div>
 							<p class="step-caption"><strong>Render</strong><span>
 									Astro pages via <a
@@ -327,20 +264,19 @@ const isolateDenied = [
 					class="cap-visual visual-familiar"
 					role="img"
 					aria-label="A completed WordPress import: pages, posts, media, categories, and tags, each under the same name in EmDash."
-					data-run-through
 				>
 					<div class="ui import">
 						<div class="import-bar">
 							<svg class="import-mark" viewBox="0 0 24 24" set:html={wordpressMark} />
 							<span class="ui-strong">Import from WordPress</span>
-							<span class="import-state"><span data-run-last>Complete</span></span>
+							<span class="import-state">Complete</span>
 						</div>
 						<ul class="import-list">
 							{importRows.map((row) => (
-								<li class="import-row" style={`--at: ${row.at}ms; --count: ${row.count}`}>
+								<li class="import-row">
 									<svg class="ph" viewBox="0 0 256 256" set:html={row.icon} />
 									<span>{row.label}</span>
-									<span class="import-count"></span>
+									<span class="import-count">{row.count}</span>
 								</li>
 							))}
 						</ul>
@@ -357,16 +293,12 @@ const isolateDenied = [
 						share preview links before anything goes live.
 					</p>
 				</div>
-				<div class="cap-visual visual-editorial" data-editorial data-run-through>
+				<div class="cap-visual visual-editorial" data-editorial>
 					<ol class="history" aria-label="The post’s history">
 						{history.map((item) => (
-							<li
-								class:list={["history-item", { "is-current": item.current, "is-upcoming": item.upcoming }]}
-								style={`--at: ${item.at}ms`}
-								data-run-last={item.upcoming}
-							>
+							<li class:list={["history-item", { "is-current": item.current, "is-upcoming": item.upcoming }]}>
 								<span class="history-time" data-schedule-day={item.upcoming}>{item.time}</span>
-								<span class="history-label" data-text={item.label} data-draft-label={item.current}>{item.label}</span>
+								<span class="history-label" data-draft-label={item.current}>{item.label}</span>
 								{item.restorable && (
 									<button type="button" class="history-restore" aria-label="Restore yesterday’s revision" title="Restore" hidden data-restore>
 										<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.arrowCounterClockwise} />
@@ -381,23 +313,20 @@ const isolateDenied = [
 							<span class="ui-btn ui-btn--primary">Publish changes</span>
 						</div>
 						<div class="publish-versions">
-							<div class="publish-row" style="--at: 400ms">
+							<div class="publish-row">
 								<svg class="ph publish-icon publish-icon--live" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.checkCircle} />
 								<p><strong>Live version</strong><span>Visitors still see the published version</span></p>
 							</div>
-							<div class="publish-row" style="--at: 2300ms">
+							<div class="publish-row">
 								<svg class="ph publish-icon publish-icon--draft" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.arrowsClockwise} />
 								<p>
 									<strong>Draft changes</strong>
-									<span class="publish-note">
-										<span class="publish-ready" aria-hidden="true">Ready to publish now or schedule for later</span>
-										<span class="publish-scheduled">Scheduled for <span data-schedule-day>Jun 1</span>, 9:00 AM</span>
-									</span>
+									<span>Scheduled for <span data-schedule-day>Jun 1</span>, 9:00 AM</span>
 								</p>
 							</div>
 						</div>
 						<span class="publish-schedule"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.calendarPlus} />Schedule</span>
-						<div class="ui picker" role="radiogroup" aria-label="Schedule date">
+						<div class="ui ui--popover picker" role="radiogroup" aria-label="Schedule date">
 							<p class="picker-head"><strong>June</strong><span>9:00 AM</span></p>
 							<div class="picker-days">
 								{["S", "M", "T", "W", "T", "F", "S"].map((name) => <span class="picker-name" aria-hidden="true">{name}</span>)}
@@ -431,7 +360,7 @@ const isolateDenied = [
 					class="cap-visual visual-agents"
 					role="img"
 					aria-label="A Claude session. Asked to draft a summer sale post for June 1 at 9 AM, it calls the site's search, content_create, and content_schedule MCP tools, and the post is scheduled for June 1 at 9 AM."
-					data-run-through
+					data-agent
 				>
 					<ul class="clients">
 						{agentClients.map((client) => (
@@ -448,15 +377,15 @@ const isolateDenied = [
 					<div class="ui session">
 						<p class="session-ask">Draft a summer sale post for June 1 at 9 AM.</p>
 						<ol class="session-steps">
-							{agentSteps.map((step) => (
-								<li class="session-step" style={`--at: ${step.at}ms; --took: ${step.took}ms`}>
+							{agentSteps.map((step, index) => (
+								<li class="session-step" style={`--step: ${index}`}>
 									<span class="session-status"><svg class="ph" viewBox="0 0 256 256" set:html={ph.checkCircle} /></span>
 									<span class="session-label" data-text={step.label}>{step.label}</span>
 									<code class="session-tool">{step.tool}</code>
 								</li>
 							))}
 						</ol>
-						<div class="session-result" data-run-last>
+						<div class="session-result" style={`--step: ${agentSteps.length}`}>
 							<svg class="ph" viewBox="0 0 256 256" set:html={ph.newspaperFill} />
 							<p><strong>Summer sale starts June 1</strong><span>Scheduled for Jun 1, 9:00 AM</span></p>
 						</div>
@@ -473,34 +402,38 @@ const isolateDenied = [
 						this page is a block from this site’s own plugin.
 					</p>
 				</div>
-				<div
-					class="cap-visual visual-extend"
-					role="img"
-					aria-label={`This site's marketing-blocks plugin source defining the Capabilities block, beside the editor's insert menu listing ${slashSummary.slice(0, -1).join(", ")}, and ${slashSummary.at(-1)}, with Capabilities selected.`}
-				>
-					<div class="ext-stack">
-						<div class="ui ext-code">
-							<div class="ui-bar">
-								<span class="ui-file"><span class="ui-file-dir"><span class="ui-file-root">src/plugins/</span>marketing-blocks/</span>index.ts</span>
-							</div>
-							<div class="code">
-								{blockLines.map((line, index) => (
-									<div class:list={["code-line", { thread: line.thread }]}>
-										<span class="code-n">{blockWindow.start + index}</span>
-										<code set:html={line.html} />
-									</div>
-								))}
-							</div>
+				<div class="cap-visual visual-extend" data-extend>
+					<div class="extend">
+						<div class="ui plugin">
+							<p class="plugin-file"><span><span class="plugin-root">src/plugins/</span>marketing-blocks/</span>index.ts</p>
+							<code class="plugin-code">
+								<span class="plugin-line">{"{"}</span>
+								<span class="plugin-line plugin-line--in">type: <b>"<span data-block-type>{shownBlock?.type}</span>"</b>,</span>
+								<span class="plugin-line plugin-line--in">label: <b class="plugin-label">"<span data-block-label>{shownBlock?.label}</span>"</b>,</span>
+								<span class="plugin-line plugin-line--in plugin-line--long">description: <b>"<span data-block-description>{shownBlock?.description}</span>"</b>,</span>
+								<span class="plugin-line plugin-line--in plugin-line--more">fields: […],</span>
+								<span class="plugin-line">{"},"}</span>
+							</code>
 						</div>
-						<div class="ui ext-menu">
-							<div class="ext-menu-list">
-								{slashItems.map((item) => (
-									<div class:list={["ext-item", { "is-active thread": item.active }]}>
-										<svg class="ph" viewBox="0 0 256 256" set:html={item.icon} />
-										<p><strong>{item.label}</strong><span>{item.description}</span></p>
-									</div>
+						<div class="ui ui--popover blocks">
+							<div role="radiogroup" aria-label="The blocks this page is built from">
+								{pageBlocks.map(({ type, label, description, selected }) => (
+									<label class="block-row">
+										<input
+											type="radio"
+											name={`${key}-block`}
+											value={type}
+											checked={selected}
+											disabled
+											data-block
+											data-description={description}
+										/>
+										<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.cube} />
+										<span class="block-name">{label}</span>
+									</label>
 								))}
 							</div>
+							<p class="block-note"><span data-block-description>{shownBlock?.description}</span></p>
 						</div>
 					</div>
 				</div>
@@ -515,46 +448,40 @@ const isolateDenied = [
 						or filesystem, and get only the capabilities they declare and you approve.
 					</p>
 				</div>
-				<div
-					class="cap-visual visual-secure"
-					role="img"
-					aria-label="The admin's Plugin Permissions dialog: Slack Notify asks to read your content and make network requests to hooks.slack.com, with Cancel and Accept & Install buttons. Beside it, the plugin's isolate has no access to environment variables, the filesystem, other plugins' storage, or undeclared hosts."
-				>
-					<div class="ui consent">
-						<div class="consent-head">
-							<p class="consent-title">Plugin Permissions</p>
-							<p class="consent-sub">Slack Notify requires the following permissions:</p>
-						</div>
-						<div class="consent-body">
+				<div class="cap-visual visual-secure" data-secure>
+					<div class="ui consent" role="group" aria-label="Installing a plugin">
+						<p class="consent-title">Plugin Permissions</p>
+						<p class="consent-sub">Slack Notify requires the following permissions:</p>
+						<ul class="consent-list">
 							{consentCapabilities.map((label) => (
-								<p class="consent-cap">
-									<svg class="ph" viewBox="0 0 256 256" set:html={ph.shieldCheck} />
-									<span>{label}</span>
-								</p>
+								<li>
+									<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.shieldCheck} />
+									{label}
+								</li>
 							))}
-						</div>
+						</ul>
 						<div class="consent-foot">
-							<span class="ui-btn ui-btn--ghost">Cancel</span>
-							<span class="ui-btn ui-btn--primary">Accept &amp; Install</span>
+							<button type="button" class="ui-btn ui-btn--ghost" disabled data-cancel>Cancel</button>
+							<button type="button" class="ui-btn ui-btn--primary" disabled data-accept>Accept &amp; Install</button>
 						</div>
 					</div>
-					<div class="ui isolate">
-						<div class="ui-bar">
-							<svg class="ph" viewBox="0 0 256 256" set:html={ph.cube} />
-							<span class="ui-file">slack-notify</span>
-							<span class="isolate-tag">Isolate</span>
+					<div class="isolate">
+						<div class="ui isolate-plugin">
+							<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.cube} />
+							<code>slack-notify</code>
 						</div>
-						<div class="isolate-body">
-							<p class="isolate-label">No access</p>
-							<ul class="isolate-list">
-								{isolateDenied.map((row) => (
-									<li>
-										<svg class="ph" viewBox="0 0 256 256" set:html={row.icon} />
-										{row.label}
-									</li>
-								))}
-							</ul>
-						</div>
+						<p>Isolate</p>
+					</div>
+					<div class="out-of-reach">
+						<p>No access</p>
+						<ul>
+							{outOfReach.map(({ label, icon }) => (
+								<li>
+									<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={icon} />
+									{label}
+								</li>
+							))}
+						</ul>
 					</div>
 				</div>
 			</div>
@@ -563,58 +490,74 @@ const isolateDenied = [
 </section>
 
 <script>
-	// Plays an illustration's run each time it scrolls into view, and resets it out
-	// of sight. Without JavaScript, or with reduced motion, the finished run shows.
+	// The agent's steps shimmer once, the first time they scroll into view. Without
+	// JavaScript, or with reduced motion, they are already done.
 	const observer = new IntersectionObserver(
 		(entries) => {
-			for (const { target, isIntersecting, intersectionRatio, intersectionRect, rootBounds } of entries) {
-				const { dataset } = target as HTMLElement;
-				if (!isIntersecting) {
-					dataset.run = "waiting";
-					continue;
-				}
-				// On a short screen a tall illustration may never show 60% of itself,
-				// so filling half the screen counts too.
-				const inView =
-					intersectionRatio >= 0.6 || intersectionRect.height >= (rootBounds?.height ?? Infinity) / 2;
-				if (dataset.run === "waiting" && inView) dataset.run = "playing";
+			for (const { target, isIntersecting, intersectionRatio } of entries) {
+				const agent = target as HTMLElement;
+				if (!isIntersecting) agent.dataset.run = "waiting";
+				if (agent.dataset.run !== "waiting" || intersectionRatio < 0.4) continue;
+				agent.dataset.run = "playing";
+				observer.unobserve(agent);
 			}
 		},
-		{ threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6] },
+		{ threshold: [0, 0.4] },
 	);
 
-	document.querySelectorAll<HTMLElement>("[data-run-through]").forEach((visual) => {
-		visual.querySelector("[data-run-last]")?.addEventListener("animationend", () => delete visual.dataset.run);
-		observer.observe(visual);
+	document.querySelectorAll<HTMLElement>("[data-agent]").forEach((agent) => {
+		agent.querySelector(".session-result")?.addEventListener("animationend", () => delete agent.dataset.run);
+		observer.observe(agent);
 	});
+
+	const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+	function swapText(element: HTMLElement, text: string) {
+		if (element.textContent === text) return;
+		element.textContent = text;
+		if (calm.matches) return;
+		element.animate(
+			[
+				{ opacity: 0, transform: "translateY(4px)" },
+				{ opacity: 1, transform: "none" },
+			],
+			{ duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+		);
+	}
+
+	/** Lets visitors edit a short line of text. Browsers without plain-text editing leave it as it is. */
+	function makeEditable(line: HTMLElement, label: string, maxLength: number, onInput: (text: string) => void) {
+		line.setAttribute("contenteditable", "plaintext-only");
+		if (!line.isContentEditable) return;
+		line.setAttribute("role", "textbox");
+		line.setAttribute("aria-label", label);
+		line.spellcheck = false;
+		line.addEventListener("beforeinput", (event) => {
+			const adds = event.inputType.startsWith("insert");
+			const selected = window.getSelection()?.toString().length ?? 0;
+			const added = (event.data ?? event.dataTransfer?.getData("text/plain") ?? "").length;
+			const length = (line.textContent ?? "").length - selected + added;
+			if (/Paragraph|LineBreak/.test(event.inputType) || (adds && length > maxLength)) event.preventDefault();
+		});
+		line.addEventListener("input", () => onInput(line.textContent ?? ""));
+		// Clicking anywhere in the field starts editing, not only on the words.
+		line.parentElement?.addEventListener("click", ({ target }) => {
+			if (target === line) return;
+			line.focus();
+			window.getSelection()?.selectAllChildren(line);
+			window.getSelection()?.collapseToEnd();
+		});
+	}
 
 	// The draft works: its title can be edited and its selected words formatted,
 	// and the page next to it follows. Nothing is saved.
-	const TITLE_LENGTH = 36;
-
 	document.querySelectorAll<HTMLElement>(".steps").forEach((steps) => {
 		const draft = steps.querySelector<HTMLElement>("[data-draft-title]");
 		const page = steps.querySelector<HTMLElement>("[data-page-title]");
 		const marked = steps.querySelectorAll<HTMLElement>("[data-marked]");
 		if (!draft || !page) return;
 
-		draft.setAttribute("contenteditable", "plaintext-only");
-		// Browsers without plain-text editing leave the title as it is.
-		if (draft.isContentEditable) {
-			draft.setAttribute("role", "textbox");
-			draft.setAttribute("aria-label", "Post title");
-			draft.spellcheck = false;
-			draft.addEventListener("beforeinput", (event) => {
-				const adds = event.inputType.startsWith("insert");
-				const selected = window.getSelection()?.toString().length ?? 0;
-				const added = (event.data ?? event.dataTransfer?.getData("text/plain") ?? "").length;
-				const length = (draft.textContent ?? "").length - selected + added;
-				if (/Paragraph|LineBreak/.test(event.inputType) || (adds && length > TITLE_LENGTH)) event.preventDefault();
-			});
-			draft.addEventListener("input", () => (page.textContent = draft.textContent));
-			// Clicking anywhere in the field starts editing, not only on the words.
-			draft.parentElement?.addEventListener("click", () => draft.focus());
-		}
+		makeEditable(draft, "Post title", 36, (title) => (page.textContent = title));
 
 		const bar = steps.querySelector<HTMLElement>("[data-format-bar]");
 		if (bar) bar.hidden = false;
@@ -633,31 +576,61 @@ const isolateDenied = [
 		const labels = editorial.querySelectorAll<HTMLElement>("[data-schedule-day]");
 		const draft = editorial.querySelector<HTMLElement>("[data-draft-label]");
 		const restore = editorial.querySelector<HTMLButtonElement>("[data-restore]");
-		const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-		const change = (label: HTMLElement, text: string) => {
-			// Using the panel ends the run-through, so the two can't disagree.
-			delete editorial.dataset.run;
-			if (label.textContent === text) return;
-			label.textContent = text;
-			if (calm.matches) return;
-			label.animate(
-				[
-					{ opacity: 0, transform: "translateY(4px)" },
-					{ opacity: 1, transform: "none" },
-				],
-				{ duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-			);
-		};
 
 		days.forEach((day) => {
 			day.disabled = false;
-			day.addEventListener("change", () => labels.forEach((label) => change(label, `Jun ${day.value}`)));
+			day.addEventListener("change", () => labels.forEach((label) => swapText(label, `Jun ${day.value}`)));
 		});
 
 		if (!draft || !restore) return;
 		restore.hidden = false;
-		restore.addEventListener("click", () => change(draft, "Revision restored"));
+		restore.addEventListener("click", () => swapText(draft, "Revision restored"));
+	});
+
+	// Picking a block shows its code, and editing its label there renames it in the list.
+	document.querySelectorAll<HTMLElement>("[data-extend]").forEach((extend) => {
+		const blocks = extend.querySelectorAll<HTMLInputElement>("[data-block]");
+		const type = extend.querySelector<HTMLElement>("[data-block-type]");
+		const label = extend.querySelector<HTMLElement>("[data-block-label]");
+		const descriptions = extend.querySelectorAll<HTMLElement>("[data-block-description]");
+		if (!type || !label) return;
+		const nameOf = (block: HTMLInputElement) => block.parentElement?.querySelector<HTMLElement>(".block-name");
+
+		blocks.forEach((block) => {
+			block.disabled = false;
+			block.addEventListener("change", () => {
+				swapText(type, block.value);
+				swapText(label, nameOf(block)?.textContent ?? "");
+				descriptions.forEach((description) => swapText(description, block.dataset.description ?? ""));
+			});
+		});
+
+		// Phones zoom in on small text being edited, so there the list does the work.
+		if (window.matchMedia("(pointer: coarse)").matches) return;
+		makeEditable(label, "Block label", 20, (text) => {
+			const picked = [...blocks].find((block) => block.checked);
+			const name = picked && nameOf(picked);
+			if (name) name.textContent = text;
+		});
+	});
+
+	// The dialog's buttons work: canceling empties the isolate, and accepting installs
+	// the plugin in it.
+	document.querySelectorAll<HTMLElement>("[data-secure]").forEach((secure) => {
+		const cancel = secure.querySelector<HTMLButtonElement>("[data-cancel]");
+		const accept = secure.querySelector<HTMLButtonElement>("[data-accept]");
+		if (!cancel || !accept) return;
+
+		cancel.disabled = accept.disabled = false;
+		cancel.addEventListener("click", () => secure.classList.add("is-canceled"));
+		accept.addEventListener("click", () => {
+			// Already installed? Start over from an empty isolate, so the button always answers.
+			secure.classList.add("is-canceled");
+			for (const part of secure.querySelectorAll(".consent-list, .isolate")) {
+				part.getAnimations({ subtree: true }).forEach((change) => change.finish());
+			}
+			secure.classList.remove("is-canceled");
+		});
 	});
 </script>
 
@@ -667,16 +640,16 @@ const isolateDenied = [
 		--cap-subtle: color-mix(in srgb, var(--color-text) 52%, transparent);
 		--cap-line: color-mix(in srgb, var(--color-text) 9%, transparent);
 		--cap-skeleton: color-mix(in srgb, var(--color-text) 8%, transparent);
-		--cap-dot: color-mix(in srgb, var(--color-text) 13%, transparent);
 		--cap-card-border: var(--color-border);
 		--cap-card-ring: var(--border-faint);
 		--cap-ui-bg: var(--color-surface);
-		--cap-ui-sunken: color-mix(in srgb, var(--color-bg) 70%, var(--color-surface));
 		--cap-ui-tint: color-mix(in srgb, var(--color-text) 5%, transparent);
 		--cap-ui-border: color-mix(in srgb, var(--color-text) 10%, transparent);
 		--cap-ui-shadow:
 			0 1px 2px rgba(0, 0, 0, 0.04),
 			0 10px 24px -14px rgba(0, 0, 0, 0.18);
+		--cap-glass-shine: rgb(255 255 255 / 0.7);
+		--cap-glass-content: var(--cap-ui-bg);
 		--cap-success: #1f9d55;
 		/* Brand orange darkened for small text on light surfaces (4.5:1). */
 		--cap-accent-text: color-mix(in srgb, var(--color-primary) 72%, #000);
@@ -689,10 +662,11 @@ const isolateDenied = [
 		--cap-card-border: color-mix(in srgb, var(--color-bg) 90%, var(--color-text));
 		--cap-card-ring: color-mix(in srgb, var(--color-text) 5%, transparent);
 		--cap-ui-bg: var(--color-surface-raised);
-		--cap-ui-sunken: color-mix(in srgb, var(--color-bg) 55%, var(--color-surface));
 		--cap-ui-shadow:
 			0 1px 2px rgba(0, 0, 0, 0.3),
 			0 14px 28px -14px rgba(0, 0, 0, 0.7);
+		--cap-glass-shine: rgb(255 255 255 / 0.06);
+		--cap-glass-content: color-mix(in srgb, var(--color-surface-raised) 95%, var(--color-text));
 		--cap-success: #4ade80;
 		--cap-accent-text: var(--color-primary);
 	}
@@ -702,10 +676,11 @@ const isolateDenied = [
 			--cap-card-border: color-mix(in srgb, var(--color-bg) 90%, var(--color-text));
 			--cap-card-ring: color-mix(in srgb, var(--color-text) 5%, transparent);
 			--cap-ui-bg: var(--color-surface-raised);
-			--cap-ui-sunken: color-mix(in srgb, var(--color-bg) 55%, var(--color-surface));
 			--cap-ui-shadow:
 				0 1px 2px rgba(0, 0, 0, 0.3),
 				0 14px 28px -14px rgba(0, 0, 0, 0.7);
+			--cap-glass-shine: rgb(255 255 255 / 0.06);
+			--cap-glass-content: color-mix(in srgb, var(--color-surface-raised) 95%, var(--color-text));
 			--cap-success: #4ade80;
 			--cap-accent-text: var(--color-primary);
 		}
@@ -810,7 +785,6 @@ const isolateDenied = [
 		text-wrap: pretty;
 	}
 
-	/* Illustration stage: dotted texture that fades out toward the edges. */
 	.cap-visual {
 		position: relative;
 		display: flex;
@@ -821,27 +795,26 @@ const isolateDenied = [
 		padding: var(--spacing-xl);
 	}
 
-	.cap-visual::before {
-		position: absolute;
-		inset: 0;
-		background-image: radial-gradient(var(--cap-dot) 1px, transparent 1.2px);
-		background-size: 14px 14px;
-		-webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 55%, #000 20%, transparent 75%);
-		mask-image: radial-gradient(ellipse 70% 70% at 50% 55%, #000 20%, transparent 75%);
-		pointer-events: none;
-		content: "";
-	}
-
 	/* ---------- Shared product-UI primitives ---------- */
 
+	/* A window: the card's double border again, one size down. */
 	.ui {
 		position: relative;
 		background: var(--cap-ui-bg);
 		border: 1px solid var(--cap-ui-border);
-		border-radius: 12px;
-		box-shadow: var(--cap-ui-shadow);
-		font-size: 0.75rem;
+		border-radius: 16px;
+		box-shadow:
+			0 0 0 4px var(--cap-card-ring),
+			var(--cap-ui-shadow);
+		font-size: 0.8125rem;
 		line-height: 1.35;
+	}
+
+	.ui--popover {
+		border-radius: 14px;
+		box-shadow:
+			0 0 0 1px var(--cap-line),
+			0 18px 36px -16px rgb(0 0 0 / 0.35);
 	}
 
 	.ui p {
@@ -850,23 +823,7 @@ const isolateDenied = [
 
 	.ui svg {
 		flex: 0 0 auto;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.75;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.ui-bar {
-		display: flex;
-		min-height: 2.125rem;
-		align-items: center;
-		gap: 0.375rem;
-		padding: 0 0.75rem;
-		border-bottom: 1px solid var(--cap-line);
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-		white-space: nowrap;
+		fill: currentColor;
 	}
 
 	.ui-strong {
@@ -874,36 +831,15 @@ const isolateDenied = [
 		font-weight: 600;
 	}
 
-	.ui-file {
-		color: var(--color-text);
-		font-family: var(--font-mono);
-		font-size: 0.6875rem;
-	}
-
 	.ui-btn {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.3125rem;
 		padding: 0.3125rem 0.625rem;
-		color: var(--color-text);
 		font-size: 0.6875rem;
 		font-weight: 500;
 		line-height: 1.3;
 		white-space: nowrap;
-		background: var(--cap-skeleton);
 		border-radius: 7px;
-	}
-
-	.ui-btn svg {
-		width: 0.8125rem;
-		height: 0.8125rem;
-	}
-
-	/* Phosphor glyphs are filled shapes, not strokes. */
-	.ui svg.ph,
-	.ui-btn svg.ph {
-		fill: currentColor;
-		stroke: none;
 	}
 
 	.ui-btn--primary {
@@ -925,7 +861,8 @@ const isolateDenied = [
 		letter-spacing: -0.035em;
 	}
 
-	/* The mark stays with its name when the title wraps. */
+	/* The mark stays with its name when the title wraps. It's as tall as the capitals,
+	   with its flame below the line, and stands further from "The" than from its name. */
 	.astro-name {
 		white-space: nowrap;
 	}
@@ -934,8 +871,8 @@ const isolateDenied = [
 		display: inline-block;
 		width: 0.86em;
 		height: 0.86em;
-		margin-inline-end: 0.12em;
-		vertical-align: -0.09em;
+		margin-inline: 0.16em 0.2em;
+		vertical-align: -0.15em;
 		fill: currentColor;
 	}
 
@@ -1382,86 +1319,6 @@ const isolateDenied = [
 		}
 	}
 
-	/* The run-through: each skin fills in, one after the other. */
-	@media (prefers-reduced-motion: no-preference) {
-		[data-run="waiting"] :is([data-field], .type-line, .skin-meta) {
-			opacity: 0;
-		}
-
-		[data-run="playing"] :is([data-field], .type-line, .skin-meta) {
-			animation: run-in 480ms cubic-bezier(0.22, 1, 0.36, 1) var(--at) both;
-		}
-
-		/* The covers develop like a print: every dot of the screen grows. */
-		[data-run="playing"] :is(.skin--edit, .skin--page) .skin-cover {
-			-webkit-mask: radial-gradient(circle, #000 var(--dot), transparent calc(var(--dot) + 0.75px)) 0 0 / 10px 10px;
-			mask: radial-gradient(circle, #000 var(--dot), transparent calc(var(--dot) + 0.75px)) 0 0 / 10px 10px;
-			animation: develop 900ms cubic-bezier(0.33, 0, 0.3, 1) var(--at) both;
-		}
-
-		/* The title is typed, with the caret running ahead of the words. */
-		[data-run="playing"] .draft-title {
-			display: inline-block;
-			overflow: hidden;
-			vertical-align: bottom;
-			white-space: nowrap;
-			animation: type-out 700ms steps(23) calc(var(--at) + 160ms) both;
-		}
-
-		.steps:not([data-run="waiting"]) .caret {
-			animation: caret 1.1s steps(1) 5;
-		}
-
-		[data-run="playing"] .step-arrow {
-			animation: arrow-in 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--at) both;
-		}
-
-		[data-run="waiting"] .step-arrow {
-			opacity: 0;
-		}
-	}
-
-	@property --dot {
-		syntax: "<length>";
-		inherits: false;
-		initial-value: 8px;
-	}
-
-	@keyframes develop {
-		from {
-			--dot: 0px;
-			opacity: 0;
-		}
-		30% {
-			opacity: 1;
-		}
-		to {
-			--dot: 8px;
-		}
-	}
-
-	@keyframes type-out {
-		from {
-			max-width: 0;
-		}
-		to {
-			max-width: 9.5rem;
-		}
-	}
-
-	@keyframes caret {
-		50% {
-			opacity: 0;
-		}
-	}
-
-	@keyframes arrow-in {
-		from {
-			opacity: 0;
-			translate: -8px 0;
-		}
-	}
-
 	@media (min-width: 1024px) {
 		.steps-stage {
 			padding: var(--spacing-2xl);
@@ -1522,79 +1379,10 @@ const isolateDenied = [
 		}
 	}
 
-	/* One quiet marker for the line to follow. */
-	.thread {
-		background: var(--heat-8);
-		border-start-start-radius: 2px;
-		border-start-end-radius: 6px;
-		border-end-end-radius: 6px;
-		border-end-start-radius: 2px;
-		box-shadow: inset 2px 0 0 var(--color-primary);
-	}
-
-	:global([dir="rtl"]) .thread {
-		box-shadow: inset -2px 0 0 var(--color-primary);
-	}
-
-	/* A window onto longer content: fade the cut. */
-	.code {
-		flex: 1 1 auto;
-		min-height: 0;
-		overflow: hidden;
-		-webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
-		mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
-	}
-
-	.code {
-		padding: 0.5rem 0;
-		color: var(--color-text);
-		font-family: var(--font-mono);
-		font-size: 0.65625rem;
-		line-height: 1.75;
-		white-space: pre;
-	}
-
-	.code-line {
-		display: flex;
-		padding-inline-end: 0.5rem;
-	}
-
-	.code-line.thread {
-		border-radius: 0;
-	}
-
-	.code-n {
-		flex: 0 0 1.75rem;
-		padding-inline-end: 0.625rem;
-		color: var(--cap-subtle);
-		text-align: end;
-		opacity: 0.7;
-		user-select: none;
-	}
-
-	.code code {
-		font: inherit;
-	}
-
-	.code :global(.tok-c) {
-		color: var(--cap-subtle);
-	}
-
 	/* ---------- WordPress import ---------- */
 
-	.visual-familiar::before,
-	.visual-agents::before {
-		content: none;
-	}
-
-	/* The card's double border again, one size down, as in the agents card. */
 	.import {
 		width: min(100%, 28rem);
-		border-radius: 16px;
-		box-shadow:
-			0 0 0 4px var(--cap-card-ring),
-			var(--cap-ui-shadow);
-		font-size: 0.8125rem;
 	}
 
 	.import-bar {
@@ -1605,18 +1393,14 @@ const isolateDenied = [
 		border-bottom: 1px solid var(--cap-line);
 	}
 
-	.import .import-mark {
+	.import-mark {
 		width: 1.125rem;
 		height: 1.125rem;
-		fill: currentColor;
-		stroke: none;
 	}
 
 	.import-state {
-		display: grid;
 		margin-inline-start: auto;
 		color: var(--cap-muted);
-		text-align: end;
 	}
 
 	.import-list {
@@ -1639,70 +1423,11 @@ const isolateDenied = [
 		opacity: 0.55;
 	}
 
-	/* The number is drawn from --count, so the run can count up to it. */
-	@property --import-shown {
-		syntax: "<integer>";
-		inherits: true;
-		initial-value: 0;
-	}
-
 	.import-count {
-		--import-shown: var(--count);
 		margin-inline-start: auto;
 		color: var(--cap-muted);
 		font-weight: 400;
 		font-variant-numeric: tabular-nums;
-	}
-
-	.import-count::after {
-		counter-reset: import-shown var(--import-shown);
-		content: counter(import-shown);
-	}
-
-	/* The run-through: every place is there from the start, and each one fills
-	   in turn while the header shimmers. */
-	@media (prefers-reduced-motion: no-preference) {
-		[data-run="waiting"] .import-row {
-			color: var(--cap-subtle);
-		}
-
-		[data-run="waiting"] :is(.import-count, .import-state) {
-			opacity: 0;
-		}
-
-		[data-run="playing"] .import-row {
-			animation: run-settle 240ms ease-out var(--at) both;
-		}
-
-		[data-run="playing"] .import-count {
-			animation:
-				run-in 240ms ease-out var(--at) both,
-				import-count 800ms cubic-bezier(0.22, 1, 0.36, 1) var(--at) both;
-		}
-
-		[data-run="playing"] .import-state > * {
-			grid-area: 1 / 1;
-			animation: run-in 360ms cubic-bezier(0.22, 1, 0.36, 1) 4300ms both;
-		}
-
-		[data-run="playing"] .import-state::before {
-			grid-area: 1 / 1;
-			color: transparent;
-			background: linear-gradient(90deg, var(--cap-subtle) 38%, var(--color-text) 50%, var(--cap-subtle) 62%) 100% 0 /
-				300% 100%;
-			-webkit-background-clip: text;
-			background-clip: text;
-			animation:
-				run-shimmer 1500ms linear infinite,
-				run-out 200ms ease-out 4200ms forwards;
-			content: "Importing";
-		}
-	}
-
-	@keyframes import-count {
-		from {
-			--import-shown: 0;
-		}
 	}
 
 	/* ---------- Editorial workflow ---------- */
@@ -1718,10 +1443,6 @@ const isolateDenied = [
 	/* Room for the date picker, which hangs below the panel. */
 	.cap-card--editorial .visual-editorial {
 		padding-bottom: 7.75rem;
-	}
-
-	.visual-editorial::before {
-		display: none;
 	}
 
 	.history {
@@ -1831,15 +1552,9 @@ const isolateDenied = [
 	}
 
 	.publish {
-		position: relative;
 		max-width: 25rem;
 		min-width: 0;
 		flex: 1 1 0;
-		border-radius: 16px;
-		box-shadow:
-			0 0 0 4px var(--cap-card-ring),
-			var(--cap-ui-shadow);
-		font-size: 0.8125rem;
 	}
 
 	/* The hairline from the draft to its row in the panel. */
@@ -1935,21 +1650,8 @@ const isolateDenied = [
 		text-wrap: balance;
 	}
 
-	/* Both notes share a line: ready first, then scheduled. */
-	.publish-note {
-		display: grid;
-	}
-
-	.publish-note > span {
-		grid-area: 1 / 1;
-	}
-
-	.publish-note span span {
+	.publish-row [data-schedule-day] {
 		display: inline-block;
-	}
-
-	.publish-ready {
-		opacity: 0;
 	}
 
 	.publish-schedule {
@@ -1967,10 +1669,7 @@ const isolateDenied = [
 		inset-inline-end: 1rem;
 		width: 14.75rem;
 		padding: 0.75rem 0.75rem 0.625rem;
-		border-radius: 14px;
-		box-shadow:
-			0 0 0 1px var(--cap-line),
-			0 18px 36px -16px rgb(0 0 0 / 0.35);
+		font-size: 0.75rem;
 	}
 
 	/* Where the panel is narrow, the picker reaches past its edge to clear the button. */
@@ -2088,136 +1787,6 @@ const isolateDenied = [
 		}
 	}
 
-	/* The run-through: the post is published, revised and drafted. Then its draft is
-	   scheduled in the panel, and June 1 joins the history. */
-	@media (prefers-reduced-motion: no-preference) {
-		[data-run="waiting"] :is(.history-item, .publish-row, .picker) {
-			opacity: 0;
-		}
-
-		[data-run="playing"] :is(.history-item, .publish-row) {
-			animation: run-in 420ms cubic-bezier(0.22, 1, 0.36, 1) var(--at) both;
-		}
-
-		[data-run="playing"] .history-item::after {
-			transform-origin: top;
-			animation: history-line 420ms ease-out calc(var(--at) + 320ms) both;
-		}
-
-		/* The draft's row, and what it makes possible, wait for the draft. */
-		[data-run="playing"] .publish-row:first-child::after {
-			transform-origin: top;
-			animation: history-line 320ms ease-out 2200ms both;
-		}
-
-		[data-run="playing"] .publish-bar > * {
-			animation: publish-ready 320ms ease-out 2300ms both;
-		}
-
-		[data-run="playing"] .history-item.is-current::after {
-			animation-delay: 4650ms;
-		}
-
-		/* The draft shimmers while it saves, like the agent's steps below. */
-		[data-run="playing"] .is-current .history-label {
-			animation: run-settle 240ms ease-out 2300ms both;
-		}
-
-		[data-run="playing"] .is-current .history-label::before {
-			position: absolute;
-			inset: 0;
-			color: transparent;
-			background: linear-gradient(90deg, transparent 38%, var(--color-text) 50%, transparent 62%) 100% 0 / 300% 100%
-				no-repeat;
-			-webkit-background-clip: text;
-			background-clip: text;
-			animation:
-				run-shimmer 1000ms linear 1300ms infinite,
-				run-out 240ms ease-out 2300ms forwards;
-			content: attr(data-text);
-		}
-
-		[data-run="waiting"] .publish::before {
-			opacity: 0;
-		}
-
-		[data-run="playing"] .publish::before {
-			transform-origin: left;
-			animation: publish-line 300ms ease-out 2100ms both;
-		}
-
-		[data-run="playing"] .publish-schedule {
-			animation:
-				publish-ready 320ms ease-out 2300ms both,
-				publish-press 260ms ease-out 3300ms;
-		}
-
-		[data-run="playing"] .picker {
-			transform-origin: 0 1.25rem;
-			animation: picker-open 320ms cubic-bezier(0.22, 1, 0.36, 1) 3420ms both;
-		}
-
-		[data-run="playing"] .picker-day:has(:checked) {
-			animation: picker-ink 160ms ease-out 4200ms backwards;
-		}
-
-		[data-run="playing"] .picker-day:has(:checked)::before {
-			animation: run-done 260ms cubic-bezier(0.22, 1, 0.36, 1) 4200ms both;
-		}
-
-		[data-run="playing"] .publish-ready {
-			animation: note-out 220ms ease-out 4400ms backwards;
-		}
-
-		[data-run="playing"] .publish-scheduled {
-			animation: run-in 360ms cubic-bezier(0.22, 1, 0.36, 1) 4500ms both;
-		}
-	}
-
-	@keyframes history-line {
-		from {
-			transform: scaleY(0);
-		}
-	}
-
-	@keyframes publish-line {
-		from {
-			transform: scaleX(0);
-		}
-	}
-
-	@keyframes publish-ready {
-		from {
-			opacity: 0.35;
-		}
-	}
-
-	@keyframes publish-press {
-		50% {
-			scale: 0.96;
-		}
-	}
-
-	@keyframes picker-open {
-		from {
-			opacity: 0;
-			transform: scale(0.94);
-		}
-	}
-
-	@keyframes picker-ink {
-		from {
-			color: var(--color-text);
-			font-weight: 400;
-		}
-	}
-
-	@keyframes note-out {
-		from {
-			opacity: 1;
-		}
-	}
-
 	/* ---------- Agents ---------- */
 
 	.cap-card--agents .cap-text {
@@ -2285,7 +1854,6 @@ const isolateDenied = [
 		content: "";
 	}
 
-	/* The card's double border again, one size down. */
 	.session {
 		display: grid;
 		max-width: 28rem;
@@ -2294,11 +1862,6 @@ const isolateDenied = [
 		grid-template-columns: minmax(0, 1fr);
 		gap: 1.125rem;
 		padding: 1rem;
-		border-radius: 16px;
-		box-shadow:
-			0 0 0 4px var(--cap-card-ring),
-			var(--cap-ui-shadow);
-		font-size: 0.8125rem;
 	}
 
 	.session svg.ph {
@@ -2383,28 +1946,29 @@ const isolateDenied = [
 		font-size: 0.75rem;
 	}
 
-	/* The run-through: the request, each tool call working and then done, and
-	   the scheduled post. Nothing changes size, so nothing shifts. */
+	/* Every word is there from the start. Each step shimmers while it works, then gets
+	   its check. Off screen, the run waits on its first frame. */
 	@media (prefers-reduced-motion: no-preference) {
-		[data-run="waiting"] :is(.session-ask, .session-step, .session-result) {
-			opacity: 0;
+		[data-run] {
+			--took: 500ms;
+			--play: running;
 		}
 
-		[data-run="playing"] :is(.session-ask, .session-step, .session-result) {
-			animation: run-in 360ms cubic-bezier(0.22, 1, 0.36, 1) var(--at, 100ms) both;
+		[data-run="waiting"] {
+			--play: paused;
 		}
 
-		[data-run="playing"] .session-result {
-			--at: 6400ms;
+		[data-run] :is(.session-step, .session-result) {
+			--at: calc(var(--step) * var(--took));
+			--done: calc(var(--at) + var(--took));
 		}
 
-		/* The step in progress shimmers: a highlight sweeps over a second copy of
-		   its label, then the label settles to full strength. */
-		[data-run="playing"] .session-label {
-			animation: run-settle 240ms ease-out calc(var(--at) + var(--took)) both;
+		[data-run] .session-label {
+			animation: step-settle 240ms ease-out var(--done) backwards var(--play);
 		}
 
-		[data-run="playing"] .session-label::before {
+		/* The shimmer is a highlight sweeping over a second copy of the label. */
+		[data-run] .session-label::before {
 			position: absolute;
 			inset: 0;
 			color: transparent;
@@ -2412,227 +1976,394 @@ const isolateDenied = [
 				no-repeat;
 			-webkit-background-clip: text;
 			background-clip: text;
-			animation:
-				run-shimmer 1500ms linear var(--at) infinite,
-				run-out 240ms ease-out calc(var(--at) + var(--took)) forwards;
+			animation: step-shimmer var(--took) linear var(--at) backwards var(--play);
 			content: attr(data-text);
 		}
 
-		[data-run="playing"] .session-status svg {
-			animation: run-done 200ms ease-out calc(var(--at) + var(--took)) both;
+		[data-run] .session-status svg {
+			animation: step-check 200ms ease-out var(--done) backwards var(--play);
 		}
 
-		[data-run="playing"] .session-status::before {
+		[data-run] .session-status::before {
 			position: absolute;
 			inset: 0.125rem;
 			border: 1.5px solid var(--cap-line);
-			border-top-color: var(--cap-muted);
 			border-radius: 50%;
 			animation:
-				run-spin 700ms linear infinite,
-				run-out 120ms linear calc(var(--at) + var(--took)) forwards;
+				step-spin var(--took) linear var(--at) var(--play),
+				step-spun 120ms linear var(--done) forwards var(--play);
 			content: "";
 		}
-	}
 
-	@keyframes run-in {
-		from {
-			opacity: 0;
-			transform: translateY(6px);
+		[data-run] .session-result {
+			animation: result-ready 300ms ease-out var(--at) backwards var(--play);
 		}
 	}
 
-	@keyframes run-settle {
+	@keyframes step-settle {
 		from {
 			color: var(--cap-subtle);
 		}
 	}
 
-	@keyframes run-shimmer {
+	@keyframes step-shimmer {
 		to {
 			background-position: 0 0;
 		}
 	}
 
-	@keyframes run-done {
+	@keyframes step-check {
 		from {
 			opacity: 0;
 			transform: scale(0.8);
 		}
 	}
 
-	@keyframes run-spin {
+	@keyframes step-spin {
+		from,
+		to {
+			border-top-color: var(--cap-muted);
+		}
 		to {
 			transform: rotate(1turn);
 		}
 	}
 
-	@keyframes run-out {
+	@keyframes step-spun {
 		to {
 			opacity: 0;
 		}
 	}
 
+	@keyframes result-ready {
+		from {
+			opacity: 0.5;
+		}
+	}
+
 	/* ---------- Extend ---------- */
 
-	/* The plugin source sits behind the insert menu it produces. Both share
-	   one grid cell, so the stack is always as tall as its taller layer. */
-	.ext-stack {
+	/* A block in the plugin's code, and the list of blocks it appears in. */
+	.cap-card--extend .visual-extend {
+		padding-bottom: 2.625rem;
+	}
+
+	.extend {
 		display: grid;
-		width: min(100%, 23rem);
+		width: min(100%, 24rem);
+		grid-template-columns: minmax(0, 1fr);
+		container-type: inline-size;
 	}
 
-	.ext-stack > * {
-		grid-area: 1 / 1;
-	}
-
-	.ext-code {
-		display: flex;
-		width: 88%;
-		height: 11.25rem;
-		flex-direction: column;
+	/* Dark in both themes, like the types above. */
+	.plugin {
 		overflow: hidden;
+		color: #f2f2f2;
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		background: #161616;
+		border-color: rgb(255 255 255 / 0.09);
 	}
 
-	.ui-file-dir {
-		color: var(--cap-subtle);
+	.plugin-file {
+		padding: 0.75rem 1rem;
+		line-height: 1;
+		white-space: nowrap;
+		border-bottom: 1px solid rgb(255 255 255 / 0.09);
 	}
 
-	.ext-code .ui-bar {
-		overflow: hidden;
+	.plugin-file span {
+		color: #8a8a8a;
 	}
 
-	.ext-code .ui-file {
-		overflow: hidden;
-		text-overflow: ellipsis;
+	/* Lines that run past the edge fade out. */
+	.plugin-code {
+		display: grid;
+		padding: 0.625rem 1rem 0.75rem;
+		font: inherit;
+		line-height: 1.8;
+		white-space: nowrap;
+		-webkit-mask-image: linear-gradient(to left, transparent, #000 1rem);
+		mask-image: linear-gradient(to left, transparent, #000 1rem);
 	}
 
-	.code :global(.tok-s) {
-		color: var(--cap-muted);
+	.plugin-line--in {
+		padding-inline-start: 2ch;
 	}
 
-	/* Mirrors the admin's slash menu: plain icon, title, and description rows. */
-	.ext-menu {
+	.plugin-line--more {
+		color: #8a8a8a;
+	}
+
+	.plugin-line b {
+		color: #a3a3a3;
+		font-weight: 400;
+	}
+
+	.plugin-line b span {
+		display: inline-block;
+	}
+
+	/* The label is the name editors see. */
+	.plugin-line .plugin-label {
+		padding-block: 0.125rem;
+		color: #ff9d73;
+		background: rgb(255 94 31 / 0.2);
+		border-radius: 4px;
+		cursor: text;
+		transition: box-shadow 160ms ease-out;
+	}
+
+	.plugin-label:focus-within {
+		box-shadow: 0 0 0 1.5px var(--color-primary);
+	}
+
+	.plugin-label [data-block-label] {
+		outline: none;
+		caret-color: var(--color-primary);
+	}
+
+	/* Hangs over the code's empty corner. */
+	.blocks {
 		justify-self: end;
-		align-self: start;
-		width: min(15.75rem, 80%);
-		/* Clears the bar and the first three lines, so the threaded label stays visible. */
-		margin-top: 6.875rem;
+		width: 15rem;
+		margin-block-start: -2.75rem;
+		margin-inline-end: 1rem;
 		padding: 0.25rem;
-		border-radius: 10px;
-		box-shadow:
-			var(--cap-ui-shadow),
-			0 24px 40px -24px rgba(0, 0, 0, 0.35);
 	}
 
-	/* The menu scrolls on past its viewport: fade the row it cuts. */
-	.ext-menu-list {
-		display: grid;
-		max-height: 10rem;
-		overflow: hidden;
-		-webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
-		mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
-	}
-
-	.ext-item {
+	.block-row {
+		position: relative;
 		display: flex;
-		min-width: 0;
+		height: 2rem;
 		align-items: center;
 		gap: 0.625rem;
-		padding: 0.4375rem 0.625rem;
-		border-radius: 6px;
-	}
-
-	.ext-item.is-active {
-		background: var(--cap-ui-tint);
-	}
-
-	.ext-item svg {
-		width: 0.875rem;
-		height: 0.875rem;
-		color: var(--cap-subtle);
-	}
-
-	.ext-item p {
-		display: grid;
-		min-width: 0;
-	}
-
-	.ext-item strong {
+		padding-inline: 0.625rem;
 		font-weight: 500;
+		border-radius: 10px;
+		transition: background-color 140ms ease-out;
 	}
 
-	.ext-item span {
-		overflow: hidden;
+	.block-row svg.ph {
+		width: 1.125rem;
+		height: 1.125rem;
 		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-		text-overflow: ellipsis;
+		transition: color 140ms ease-out;
+	}
+
+	.block-row:has(:enabled) {
+		cursor: pointer;
+	}
+
+	/* Forced colors drop the tint and show the outline. */
+	.block-row:has(:checked) {
+		background: var(--cap-ui-tint);
+		outline: 1px solid transparent;
+		outline-offset: -1px;
+	}
+
+	.block-row:has(:checked) svg.ph {
+		color: var(--color-primary);
+	}
+
+	.block-row:has(:focus-visible) {
+		outline: 2px solid var(--color-primary);
+		outline-offset: -2px;
+	}
+
+	@media (hover: hover) {
+		.block-row:has(:enabled:not(:checked)):hover {
+			background: color-mix(in srgb, var(--color-text) 3%, transparent);
+		}
+
+		.plugin-label:hover {
+			box-shadow: 0 0 0 1.5px var(--heat-40);
+		}
+
+		.plugin-label:focus-within:hover {
+			box-shadow: 0 0 0 1.5px var(--color-primary);
+		}
+	}
+
+	.block-row input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		cursor: inherit;
+		opacity: 0;
+	}
+
+	.block-name {
+		overflow: hidden;
 		white-space: nowrap;
+	}
+
+	/* A long description fades out, too. */
+	.blocks .block-note {
+		overflow: hidden;
+		height: 2.125rem;
+		margin-top: 0.25rem;
+		color: var(--cap-muted);
+		font-size: 0.75rem;
+		line-height: 2.125rem;
+		white-space: nowrap;
+		border-top: 1px solid var(--cap-line);
+	}
+
+	.block-note span {
+		display: block;
+		overflow: hidden;
+		padding-inline-start: 0.625rem;
+		-webkit-mask-image: linear-gradient(to left, transparent, #000 1rem);
+		mask-image: linear-gradient(to left, transparent, #000 1rem);
+	}
+
+	/* On phones the list hangs below the code, whose longest line it repeats anyway. */
+	@container (max-width: 22.5rem) {
+		.plugin-line--long {
+			display: none;
+		}
+
+		.plugin-code {
+			padding-bottom: 1.875rem;
+		}
+
+		.blocks {
+			justify-self: stretch;
+			width: auto;
+			margin: -1.25rem 0.75rem 0;
+		}
+	}
+
+	@container (max-width: 17.5rem) {
+		.plugin {
+			font-size: clamp(0.625rem, 4.4cqi, 0.6875rem);
+		}
+
+		.plugin-file,
+		.plugin-code {
+			padding-inline: 0.75rem;
+		}
+
+		.plugin-root {
+			display: none;
+		}
+
+		.blocks {
+			margin-inline: 0.375rem;
+		}
 	}
 
 	/* ---------- Security ---------- */
 
-	/* 17.5 + 1 + 14rem fits the narrowest stage at 640px, so the panels
-	   only stack below that, where the column layout takes over. */
+	/* The permissions you approve lead into the plugin's isolate. Everything else
+	   stays outside it. */
 	.visual-secure {
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 1rem;
+		--secure-gap: 2.25rem;
+		--isolate-wall: 0.75rem;
+		--refused-line: color-mix(in srgb, var(--color-text) 34%, transparent);
+		gap: var(--secure-gap);
+		font-size: 0.8125rem;
+		line-height: 1.4;
 	}
 
-	/* Mirrors the admin's capability consent dialog. */
+	.visual-secure svg.ph {
+		width: 1.125rem;
+		height: 1.125rem;
+		fill: currentColor;
+	}
+
+	/* Mirrors the admin's plugin permissions dialog. */
 	.consent {
-		width: 17.5rem;
-		flex: 0 1 auto;
-		overflow: hidden;
-	}
-
-	.consent-head {
-		padding: 0.75rem 0.875rem 0.6875rem;
-		border-bottom: 1px solid var(--cap-line);
+		max-width: 17.5rem;
+		min-width: 0;
+		flex: 1 1 0;
+		padding: 1rem 1rem 0;
+		line-height: inherit;
 	}
 
 	.consent-title {
-		font-size: 0.8125rem;
 		font-weight: 600;
 	}
 
-	.consent-sub {
-		margin-top: 0.1875rem !important;
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-		text-wrap: pretty;
+	.consent .consent-sub {
+		margin-top: 0.125rem;
+		color: var(--cap-muted);
+		font-size: 0.75rem;
+		text-wrap: balance;
 	}
 
-	.consent-body {
+	.consent-list {
 		display: grid;
-		gap: 0.375rem;
-		padding: 0.625rem 0.875rem 0.75rem;
+		gap: 0.625rem;
+		margin: 0.875rem 0 1rem;
+		padding: 0;
+		font-weight: 500;
+		list-style: none;
 	}
 
-	.consent-cap {
+	.consent-list li {
+		position: relative;
 		display: flex;
-		align-items: flex-start;
-		gap: 0.5rem;
-		padding: 0.4375rem 0.5rem;
-		background: var(--cap-ui-tint);
-		border-radius: 6px;
-		overflow-wrap: anywhere;
+		gap: 0.625rem;
 	}
 
-	.consent-cap svg {
-		width: 0.875rem;
-		height: 0.875rem;
-		margin-top: 0.0625rem;
-		color: var(--cap-subtle);
+	.consent-list svg.ph {
+		color: var(--color-primary);
+		transition: color 200ms ease-out;
+	}
+
+	/* From the dialog's edge, through the isolate's wall, to the plugin. */
+	.consent-list li::after {
+		position: absolute;
+		z-index: 1;
+		inset-block-start: 0.5625rem;
+		inset-inline-start: calc(100% + 1rem + 5px);
+		width: calc(var(--secure-gap) - 5px + var(--isolate-wall));
+		border-top: 1px solid var(--color-primary);
+		opacity: 0.55;
+		transform-origin: left;
+		content: "";
+	}
+
+	:global([dir="rtl"]) .consent-list li::after {
+		transform-origin: right;
 	}
 
 	.consent-foot {
 		display: flex;
 		justify-content: flex-end;
-		gap: 0.375rem;
-		padding: 0.5rem 0.875rem;
+		gap: 0.25rem;
+		margin-inline: -1rem;
+		padding: 0.625rem;
 		border-top: 1px solid var(--cap-line);
+	}
+
+	.consent-foot .ui-btn {
+		padding: 0.375rem 0.6875rem;
+		font-family: inherit;
+		font-size: 0.75rem;
+		border: 0;
+		border-radius: 8px;
+		transition:
+			color 140ms ease-out,
+			background-color 140ms ease-out,
+			scale 140ms ease-out;
+	}
+
+	.consent-foot .ui-btn:enabled {
+		cursor: pointer;
+	}
+
+	.consent-foot .ui-btn:active {
+		scale: 0.96;
+	}
+
+	.consent-foot .ui-btn:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 2px;
 	}
 
 	.ui-btn--ghost {
@@ -2640,55 +2371,148 @@ const isolateDenied = [
 		background: transparent;
 	}
 
-	/* What the plugin's isolate can't reach, whatever it declares. */
+	@media (hover: hover) {
+		.consent-list li:hover::after {
+			opacity: 1;
+		}
+
+		.consent-foot .ui-btn--ghost:hover {
+			color: var(--color-text);
+			background: var(--cap-ui-tint);
+		}
+
+		.consent-foot .ui-btn--primary:hover {
+			background: color-mix(in srgb, var(--color-primary) 90%, #000);
+		}
+	}
+
+	/* A glass case with one plugin in it. */
 	.isolate {
-		width: 14rem;
-		flex: 0 1 auto;
-		overflow: hidden;
-	}
-
-	.isolate .ui-bar svg {
-		width: 0.8125rem;
-		height: 0.8125rem;
-	}
-
-	.isolate-tag {
-		margin-inline-start: auto;
-	}
-
-	.isolate-body {
-		padding: 0.625rem 0.875rem 0.5rem;
-	}
-
-	.isolate-label {
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-		font-weight: 500;
-	}
-
-	.isolate-list {
 		display: grid;
-		margin: 0.25rem 0 0;
+		flex: 0 0 auto;
+		justify-items: center;
+		padding: calc(var(--isolate-wall) - 1px) calc(var(--isolate-wall) - 1px) 0;
+		color: color-mix(in srgb, var(--color-text) 70%, transparent);
+		background: var(--cap-ui-tint);
+		border: 1px solid var(--cap-ui-border);
+		border-radius: 22px;
+		box-shadow: inset 0 1px 0 var(--cap-glass-shine);
+		font-size: 0.75rem;
+	}
+
+	.isolate > p {
+		margin: 0;
+		line-height: 2.25rem;
+	}
+
+	.isolate-plugin {
+		display: grid;
+		width: 7rem;
+		height: 7rem;
+		place-content: center;
+		justify-items: center;
+		gap: 0.6875rem;
+		color: var(--color-text);
+		background: var(--cap-glass-content);
+		border-radius: 14px;
+		box-shadow: var(--cap-ui-shadow);
+	}
+
+	.isolate .isolate-plugin svg.ph {
+		width: 1.875rem;
+		height: 1.875rem;
+		color: var(--color-primary);
+	}
+
+	.isolate-plugin code {
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+	}
+
+	.out-of-reach {
+		flex: 0 0 auto;
+		margin-inline-start: -0.25rem;
+		color: var(--cap-muted);
+	}
+
+	.out-of-reach p {
+		margin: 0;
+		font-size: 0.75rem;
+	}
+
+	.out-of-reach ul {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0.625rem 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	.isolate-list li {
+	.out-of-reach li {
+		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.375rem 0;
-		color: var(--cap-muted);
+		white-space: nowrap;
 	}
 
-	.isolate-list li + li {
-		border-top: 1px solid var(--cap-line);
+	.out-of-reach svg.ph {
+		width: 1rem;
+		height: 1rem;
+		opacity: 0.8;
 	}
 
-	.isolate-list svg {
-		width: 0.8125rem;
-		height: 0.8125rem;
+	/* Each line is long enough to reach the isolate's wall, but only its far half shows. */
+	.out-of-reach li::before {
+		position: absolute;
+		inset-block-start: 50%;
+		inset-inline-end: calc(100% + 0.5rem);
+		width: calc(var(--secure-gap) - 0.75rem);
+		border-top: 1px dashed var(--refused-line);
+		clip-path: inset(-1px 0 -1px 50%);
+		content: "";
+	}
+
+	:global([dir="rtl"]) .out-of-reach li::before {
+		clip-path: inset(-1px 50% -1px 0);
+	}
+
+	/* Not installed: nothing is approved, and the isolate is empty. */
+	.is-canceled .consent-list svg.ph {
 		color: var(--cap-subtle);
+	}
+
+	.is-canceled .consent-list li::after,
+	.is-canceled .isolate::before {
+		scale: var(--unreached, 0 1);
+	}
+
+	.is-canceled .isolate-plugin {
+		opacity: 0;
+		transform: scale(0.94);
+		visibility: hidden;
+	}
+
+	/* Accepting: the approved permissions reach into the isolate, and the plugin
+	   lands in it. Canceling takes both back. */
+	@media (prefers-reduced-motion: no-preference) {
+		.consent-list li::after,
+		.isolate::before {
+			transition:
+				opacity 160ms ease-out,
+				scale 260ms cubic-bezier(0.22, 1, 0.36, 1);
+		}
+
+		.isolate-plugin {
+			transition:
+				opacity 200ms ease-out 120ms,
+				transform 260ms cubic-bezier(0.22, 1, 0.36, 1) 120ms,
+				visibility 200ms 120ms;
+		}
+
+		.is-canceled .isolate-plugin {
+			transition-delay: 0ms;
+		}
 	}
 
 	/* ---------- Tablet ---------- */
@@ -2796,7 +2620,92 @@ const isolateDenied = [
 		}
 
 		.cap-card--secure .cap-visual {
-			min-height: 16rem;
+			min-height: 0;
+			padding-block: 2.5rem;
+			padding-inline-start: 1.5rem;
+		}
+	}
+
+	/* ---------- Narrow screens: the plugin's isolate sits under its dialog ---------- */
+
+	@media (max-width: 759.98px) {
+		.visual-secure {
+			--secure-gap: 1.75rem;
+			flex-direction: column;
+			align-items: stretch;
+			width: min(100%, 27rem);
+			margin-inline: auto;
+		}
+
+		.consent {
+			max-width: none;
+			flex: none;
+		}
+
+		.consent-list li::after,
+		.out-of-reach li::before {
+			display: none;
+		}
+
+		.isolate,
+		.out-of-reach {
+			position: relative;
+		}
+
+		.isolate {
+			justify-items: stretch;
+			text-align: center;
+		}
+
+		.isolate-plugin {
+			display: flex;
+			width: auto;
+			height: 4rem;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.isolate .isolate-plugin svg.ph {
+			width: 1.5rem;
+			height: 1.5rem;
+		}
+
+		.isolate-plugin code {
+			font-size: 0.75rem;
+		}
+
+		/* One line in, and one that stops short. */
+		.isolate::before,
+		.out-of-reach::before {
+			position: absolute;
+			z-index: 1;
+			inset-inline-start: calc(50% - 0.5px);
+			content: "";
+		}
+
+		.isolate::before {
+			--unreached: 1 0;
+			inset-block-end: calc(100% - var(--isolate-wall));
+			height: calc(var(--secure-gap) - 5px + var(--isolate-wall));
+			border-inline-start: 1px solid var(--color-primary);
+			opacity: 0.55;
+			transform-origin: top;
+		}
+
+		.out-of-reach {
+			align-self: center;
+			margin: 0;
+		}
+
+		.out-of-reach::before {
+			inset-block-end: calc(100% + 0.25rem);
+			height: calc(var(--secure-gap) - 0.25rem);
+			border-inline-start: 1px dashed var(--refused-line);
+			clip-path: inset(50% -1px 0);
+		}
+
+		.out-of-reach p {
+			text-align: center;
 		}
 	}
 
@@ -2816,14 +2725,19 @@ const isolateDenied = [
 			padding: var(--spacing-lg);
 		}
 
+		/* One line on phones from 360px wide. */
 		.cap-title--anchor {
-			font-size: 1.625rem;
+			font-size: clamp(1.375rem, 6.4vw, 1.625rem);
 		}
 
 		.cap-card--editorial .visual-editorial {
 			flex-direction: column;
 			align-items: stretch;
 			gap: 1.25rem;
+			padding-bottom: var(--spacing-xl);
+		}
+
+		.cap-card--extend .visual-extend {
 			padding-bottom: var(--spacing-xl);
 		}
 
@@ -2844,8 +2758,7 @@ const isolateDenied = [
 		}
 
 		/* The picker takes its button's place in the panel. */
-		.publish-schedule,
-		.publish-ready {
+		.publish-schedule {
 			display: none;
 		}
 
@@ -2895,21 +2808,6 @@ const isolateDenied = [
 		/* Hug the wrapped request, so it still reads as sent from the right. */
 		.session-ask {
 			max-width: 12.5rem;
-		}
-
-		.visual-secure {
-			flex-direction: column;
-			align-items: stretch;
-		}
-
-		.consent,
-		.isolate {
-			width: 100%;
-		}
-
-		/* Keep the plugin name and file visible in the narrow code window. */
-		.ui-file-root {
-			display: none;
 		}
 	}
 
