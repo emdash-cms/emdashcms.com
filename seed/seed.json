@@ -255,33 +255,8 @@
 						{
 							"_type": "marketing.capabilities",
 							"_key": "capabilities",
-							"headline": "Build your next blog or microsite today",
-							"subheadline": "EmDash combines with Astro to create one end-to-end TypeScript CMS and frontend."
-						},
-						{
-							"_type": "marketing.testimonials",
-							"_key": "testimonials",
-							"headline": "What people are saying",
-							"testimonials": [
-								{
-									"quote": "The entire functionality of WordPress, and then some.",
-									"author": "Matt Mullenweg",
-									"role": "Co-founder",
-									"company": "WordPress"
-								},
-								{
-									"quote": "The most interesting thing to happen to content management in years.",
-									"author": "Joost de Valk",
-									"role": "Founder",
-									"company": "Yoast"
-								},
-								{
-									"quote": "Getting from zero to a basic design is fast. I mean, really fast.",
-									"author": "Brian Coords",
-									"role": "Developer Advocate",
-									"company": "Automattic"
-								}
-							]
+							"headline": "Build your site today",
+							"subheadline": "EmDash combines with Astro to create one end-to-end TypeScript CMS and frontend"
 						},
 						{
 							"_type": "marketing.faq",
@@ -290,19 +265,19 @@
 							"items": [
 								{
 									"question": "What is EmDash?",
-									"answer": "EmDash is an open source CMS built on Astro and Cloudflare. It gives you a typed schema, a polished admin, and an MCP server so both humans and AI agents can manage your content."
+									"answer": "EmDash is an open source CMS built on Astro from Cloudflare. It gives you a typed schema, a polished admin, and an MCP server so both humans and AI agents can manage your content."
 								},
 								{
-									"question": "How is it different from other CMSes?",
-									"answer": "EmDash is Astro-native and self-hosted on your own Cloudflare account. Your schema lives in code, your data lives in D1 and R2, and there is no SaaS backend between you and your content."
+									"question": "How is it different from other CMSs like WordPress?",
+									"answer": "EmDash is a full-stack TypeScript CMS built on Astro. It has a lot in common with CMSs like WordPress, but removes the biggest risk in WordPress's plugin ecosystem: every EmDash plugin runs in its own sandbox with only the permissions you approve, so a plugin can't damage your site. Browse plugins at plugins.emdashcms.com."
 								},
 								{
-									"question": "Can AI agents really edit content?",
-									"answer": "Yes. EmDash ships a Model Context Protocol server that exposes content, schema, media, taxonomies, menus, and revisions. Drop it into Claude, OpenCode, or any MCP-aware tool and it just works."
+									"question": "Do I need to use AI to use EmDash?",
+									"answer": "No! EmDash is a great CMS whether you run it with AI agents or not. Where EmDash excels is in shipping a Model Context Protocol server that exposes content, schema, media, taxonomies, menus, and revisions. Drop it into Claude, OpenCode, or any MCP-aware tool and it just works. Suddenly things that were a chore in other CMSs can be sent off as work for your agent to do."
 								},
 								{
 									"question": "How do I get started?",
-									"answer": "Open the playground for an instant sandbox, or run npx emdash dev in a fresh Astro project to spin up a local instance with the admin at /_emdash/admin."
+									"answer": "Open the playground for an instant sandbox, or run npm create emdash to scaffold out a new project on your local computer ready for deployment."
 								},
 								{
 									"question": "Where can I ask questions?",
