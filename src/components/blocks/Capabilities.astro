@@ -196,10 +196,10 @@ const extensionTraces = [
 	"M58 0V5.5L60 12.5H88L90 19.5V36",
 ];
 
-// What a plugin asks for, as the admin's consent dialog words it.
+// What the example plugin asks for. A checkout reads the products and talks to Stripe, nothing else.
 const consentCapabilities = [
 	{ label: "Read your content", icon: ph.fileText },
-	{ label: "Make network requests to:", icon: ph.globeSimple, host: "hooks.slack.com" },
+	{ label: "Make network requests to:", icon: ph.globeSimple, host: "api.stripe.com" },
 ];
 
 // What stays out of the plugin's reach, whatever it declares.
@@ -510,7 +510,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 							<div class="ui consent" role="group" aria-label="Installing a plugin">
 								<div class="consent-head">
 									<p class="consent-title">Plugin Permissions</p>
-									<p class="consent-sub">Slack Notify requires the following permissions:</p>
+									<p class="consent-sub">Checkout requires the following permissions:</p>
 								</div>
 								<ul class="consent-list">
 									{consentCapabilities.map(({ label, icon, host }) => (
@@ -536,7 +536,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 							<div class="ui isolate">
 								<p class="isolate-bar">
 									<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.cube} />
-									<code>slack-notify</code>
+									<code>checkout</code>
 									<span>Isolate</span>
 								</p>
 								<p class="isolate-label">No access</p>
