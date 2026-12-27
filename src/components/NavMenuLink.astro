@@ -48,7 +48,7 @@ const { href, label, description, target, rel, icon, social, closes } = Astro.pr
 		align-items: flex-start;
 		gap: 12px;
 		padding: 10px;
-		border-radius: 12px;
+		border-radius: 10px;
 		transition: background var(--transition-fast);
 	}
 
@@ -63,10 +63,9 @@ const { href, label, description, target, rel, icon, social, closes } = Astro.pr
 		height: 32px;
 		align-items: center;
 		justify-content: center;
-		color: var(--color-text);
-		background: var(--color-bg);
-		border: 1px solid var(--color-border);
-		border-radius: 9px;
+		color: color-mix(in srgb, var(--color-text) 72%, transparent);
+		background: var(--button-secondary-bg);
+		border-radius: 8px;
 		transition: color var(--transition-fast);
 	}
 
