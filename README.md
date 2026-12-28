@@ -55,6 +55,20 @@ pnpm deploy
 
 Or click the deploy button above to set up the project in your Cloudflare account.
 
+## Pull request previews
+
+Workers Builds runs `npx wrangler preview` for every branch in this repository and comments the preview link on the pull request. Links are public. Pull requests from forks aren't built.
+
+Previews share one D1 database, R2 bucket and KV namespace, set in the `previews` block of `wrangler.jsonc` and separate from production. When you add a binding to the site, add it to `previews` too, pointed at a preview resource. Previews apply EmDash migrations themselves, and content edits show up in every preview.
+
+A new preview database starts without content. Load the content from `seed/seed.json` once, using any preview link:
+
+```bash
+curl -X POST "$PREVIEW_URL/_emdash/api/setup" -H "Content-Type: application/json" -H "X-EmDash-Request: 1" -d '{"title":"EmDash","includeContent":true}'
+```
+
+The admin needs Cloudflare Access, which doesn't cover preview links, so signing in there fails with a 401 error.
+
 ## See Also
 
 - [Node.js variant](../marketing) -- same template using SQLite and local file storage
