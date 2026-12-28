@@ -7,6 +7,10 @@ import icon from "astro-iconset";
 import { defineConfig, fontProviders } from "astro/config";
 import emdash from "emdash/astro";
 
+// Workers Builds sets WORKERS_CI_BRANCH. Builds of other branches become Worker Previews.
+const { WORKERS_CI_BRANCH } = process.env;
+const isPreviewBuild = !!WORKERS_CI_BRANCH && WORKERS_CI_BRANCH !== "main";
+
 export default defineConfig({
 	site: "https://emdashcms.com",
 	output: "server",
@@ -63,7 +67,8 @@ export default defineConfig({
 		}),
 		emdash({
 			// Known at build time so Astro's image service resizes media from this origin.
-			siteUrl: "https://emdashcms.com",
+			// Previews leave it out, so they use their own address and never link to production media.
+			siteUrl: isPreviewBuild ? undefined : "https://emdashcms.com",
 			database: d1({ binding: "DB", session: "auto" }),
 			// Apply core migrations with `emdash migrate` before deploying, rather
 			// than on the first request; pending migrations make the site answer 503.
