@@ -10,9 +10,9 @@ public/.well-known/agent-skills/
 # Astro
 .astro/
 
-# Wrangler / Miniflare local state
+# Cloudflare build output, generated types and local state
+.cloudflare/
 .wrangler/
-wrangler.preview*.jsonc
 
 # Data
 data.db

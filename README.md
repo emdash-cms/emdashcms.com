@@ -49,17 +49,29 @@ pnpm dev
 
 ## Deploying
 
+The [Cloudflare CLI](https://developers.cloudflare.com/cf/) (`cf`) builds and deploys the Worker from the settings in `cloudflare.config.ts`. Workers Builds deploys `main`. To deploy by hand, sign in with `pnpm cf auth login`, then run:
+
 ```bash
-pnpm deploy
+pnpm run deploy
+```
+
+Every storage binding names an existing resource, and `--no-provision` makes a deploy fail instead of creating a new one.
+
+Production doesn't apply EmDash migrations itself. Before you deploy an EmDash upgrade, check the production database, then run the same command without `--status` to migrate it:
+
+```bash
+pnpm emdash migrate --status --cloudflare-config cloudflare.config.ts
 ```
 
 Or click the deploy button above to set up the project in your Cloudflare account.
 
 ## Pull request previews
 
-Workers Builds runs `npx wrangler preview` for every branch in this repository and comments the preview link on the pull request. Links are public. Pull requests from forks aren't built.
+Workers Builds runs `npx cf previews deploy` for every branch in this repository and comments the preview link on the pull request. Links are public. Pull requests from forks aren't built.
 
-Previews share one D1 database, R2 bucket and KV namespace, set in the `previews` block of `wrangler.jsonc` and separate from production. When you add a binding to the site, add it to `previews` too, pointed at a preview resource. Previews apply EmDash migrations themselves, and content edits show up in every preview.
+Previews share one D1 database, R2 bucket and KV namespace, set in `previewEnv` in `cloudflare.config.ts` and separate from production. When you add a binding to the site, add it to `previewEnv` too, pointed at a preview resource. Previews apply EmDash migrations themselves, and content edits show up in every preview.
+
+Co-editing is off in previews, because a Durable Object binding in `cloudflare.config.ts` always reaches the production Worker's rooms.
 
 A new preview database starts without content. Load the content from `seed/seed.json` once, using any preview link:
 
