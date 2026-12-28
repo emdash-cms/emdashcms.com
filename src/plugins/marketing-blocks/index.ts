@@ -44,8 +44,8 @@ const ICON_OPTIONS = [
  * it, and Capabilities.astro falls back to it when a field is absent.
  */
 export const capabilitiesDefaults = {
-	headline: "Build your next blog or microsite today",
-	subheadline: "EmDash combines with Astro to create one end-to-end TypeScript CMS and frontend.",
+	headline: "Build your site today",
+	subheadline: "EmDash combines with Astro to create one end-to-end TypeScript CMS and frontend",
 };
 
 const definition: PluginDefinition = {

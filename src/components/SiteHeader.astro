@@ -896,14 +896,13 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 		color: color-mix(in srgb, var(--color-text) 48%, transparent);
 	}
 
-	/* Neutral, so the hero's own button is the one orange action on screen. */
 	.nav-action--primary {
-		color: var(--color-bg);
-		background: var(--color-text);
+		color: var(--button-primary-fg);
+		background: var(--button-primary-bg);
 	}
 
 	.nav-action--primary:hover {
-		background: color-mix(in srgb, var(--color-text) 86%, var(--color-bg));
+		background: var(--button-primary-bg-hover);
 	}
 
 	@media (min-width: 640px) {

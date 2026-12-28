@@ -10,11 +10,10 @@
  * illustration would let the two drift apart.
  */
 import AgentLogos from "../AgentLogos.astro";
+import PostCover from "../blog/PostCover.astro";
 import { capabilitiesDefaults, portableTextBlocks } from "../../plugins/marketing-blocks/index.ts";
-// The code windows below read these files at build time, so their text and
-// line numbers can't drift from the source they show.
+// Read at build time, so the types shown can't drift from the generated ones.
 import envTypesSource from "../../../emdash-env.d.ts?raw";
-import pluginSource from "../../plugins/marketing-blocks/index.ts?raw";
 
 interface Props {
 	node: {
@@ -34,90 +33,32 @@ const headline = (typeof node.headline === "string" && node.headline.trim()) || 
 const subheadline =
 	typeof node.subheadline === "string" ? node.subheadline.trim() : capabilitiesDefaults.subheadline;
 
-const escapeHtml = (text: string) =>
-	text.replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char] ?? char);
-
-/**
- * `length` lines of `source`, starting `offset` lines from the first line that
- * contains `anchor`, dedented, with tabs shown as two spaces. `start` is the
- * first line's 1-based number. A missing anchor yields an empty window.
- */
-function sourceWindow(source: string, anchor: string, length: number, offset = 0) {
-	const all = source.split("\n");
-	const found = all.findIndex((line) => line.includes(anchor));
-	if (found < 0) return { start: 1, lines: [] as string[] };
-	const from = Math.max(0, found + offset);
-	const lines = all.slice(from, from + length);
-	const indent = Math.min(...lines.filter((line) => line.trim()).map((line) => line.search(/\S/)));
-	return {
-		start: from + 1,
-		lines: lines.map((line) => line.slice(indent).replace(/^\t+/, (tabs) => "  ".repeat(tabs.length))),
-	};
-}
-
-/** Wrap each named-group match of `pattern` in a `tok-<group>` span. */
-function highlight(line: string, pattern: RegExp) {
-	let html = "";
-	let last = 0;
-	for (const match of line.matchAll(pattern)) {
-		const [kind, text] = Object.entries(match.groups ?? {}).find(([, value]) => value !== undefined) ?? [];
-		if (!kind || text === undefined || match.index === undefined) continue;
-		html += `${escapeHtml(line.slice(last, match.index))}<span class="tok-${kind}">${escapeHtml(text)}</span>`;
-		last = match.index + match[0].length;
-	}
-	return html + escapeHtml(line.slice(last));
-}
-
-// TypeScript declarations: keywords, the declared name, and type names.
-const declarationTokens = /(?<k>\b(?:export|interface)\b)|(?<t>(?<=interface )\w+)|(?<p>(?<=[:|] |<)[A-Za-z]\w*)/g;
-// Plugin source: strings and line comments.
-const sourceTokens = /(?<s>"(?:[^"\\]|\\.)*")|(?<c>\/\/.*$)/g;
-
-// 24px line icons, drawn with currentColor strokes.
-const icons = {
-	grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
-	plus: '<path d="M12 5.5v13M5.5 12h13"/>',
-	bold: '<path d="M7.5 5h5.25a3.5 3.5 0 0 1 0 7H7.5zM7.5 12h6.25a3.5 3.5 0 0 1 0 7H7.5z"/>',
-	italic: '<path d="M18 5h-7M13 19H6M14.5 5l-5 14"/>',
-	heading: '<path d="M6.5 5v14M17.5 5v14M6.5 12h11"/>',
-	list: '<path d="M10 6.5h9.5M10 12h9.5M10 17.5h9.5M5 6.5h.01M5 12h.01M5 17.5h.01"/>',
-	link: '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>',
-	lock: '<rect x="5.5" y="11" width="13" height="9" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>',
-	chevron: '<path d="m9.5 6.5 5.5 5.5-5.5 5.5"/>',
-};
-
 // Phosphor icons (regular weight unless noted), copied from @phosphor-icons/react:
 // the same set the EmDash admin uses. Filled paths on a 256 viewBox; render with
 // `<svg class="ph" viewBox="0 0 256 256">`.
 const ph = {
 	browser: '<path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V88H40V56Zm0,144H40V104H216v96Z"/>',
+	newspaper: '<path d="M88,112a8,8,0,0,1,8-8h80a8,8,0,0,1,0,16H96A8,8,0,0,1,88,112Zm8,40h80a8,8,0,0,0,0-16H96a8,8,0,0,0,0,16ZM232,64V184a24,24,0,0,1-24,24H32A24,24,0,0,1,8,184.11V88a8,8,0,0,1,16,0v96a8,8,0,0,0,16,0V64A16,16,0,0,1,56,48H216A16,16,0,0,1,232,64Zm-16,0H56V184a23.84,23.84,0,0,1-1.37,8H208a8,8,0,0,0,8-8Z"/>',
 	newspaperFill: '<path d="M216,48H56A16,16,0,0,0,40,64V184a8,8,0,0,1-16,0V88A8,8,0,0,0,8,88v96.11A24,24,0,0,0,32,208H208a24,24,0,0,0,24-24V64A16,16,0,0,0,216,48ZM176,152H96a8,8,0,0,1,0-16h80a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h80a8,8,0,0,1,0,16Z"/>',
 	imagesSquare: '<path d="M208,32H80A16,16,0,0,0,64,48V64H48A16,16,0,0,0,32,80V208a16,16,0,0,0,16,16H176a16,16,0,0,0,16-16V192h16a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM80,48H208v69.38l-16.7-16.7a16,16,0,0,0-22.62,0L93.37,176H80Zm96,160H48V80H64v96a16,16,0,0,0,16,16h96Zm32-32H116l64-64,28,28v36Zm-88-64A24,24,0,1,0,96,88,24,24,0,0,0,120,112Zm0-32a8,8,0,1,1-8,8A8,8,0,0,1,120,80Z"/>',
-	chats: '<path d="M216,80H184V48a16,16,0,0,0-16-16H40A16,16,0,0,0,24,48V176a8,8,0,0,0,13,6.22L72,154V184a16,16,0,0,0,16,16h93.59L219,230.22a8,8,0,0,0,5,1.78,8,8,0,0,0,8-8V96A16,16,0,0,0,216,80ZM66.55,137.78,40,159.25V48H168v88H71.58A8,8,0,0,0,66.55,137.78ZM216,207.25l-26.55-21.47a8,8,0,0,0-5-1.78H88V152h80a16,16,0,0,0,16-16V96h32Z"/>',
-	rows: '<path d="M208,136H48a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,56H48V152H208v40Zm0-144H48A16,16,0,0,0,32,64v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V64A16,16,0,0,0,208,48Zm0,56H48V64H208v40Z"/>',
-	path: '<path d="M200,168a32.06,32.06,0,0,0-31,24H72a32,32,0,0,1,0-64h96a40,40,0,0,0,0-80H72a8,8,0,0,0,0,16h96a24,24,0,0,1,0,48H72a48,48,0,0,0,0,96h97a32,32,0,1,0,31-40Zm0,48a16,16,0,1,1,16-16A16,16,0,0,1,200,216Z"/>',
-	puzzlePiece: '<path d="M220.27,158.54a8,8,0,0,0-7.7-.46,20,20,0,1,1,0-36.16A8,8,0,0,0,224,114.69V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36.11,36.11,0,0,0-11.36-26.24,36,36,0,0,0-60.55,23.62,36.56,36.56,0,0,0,.14,6.62H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36.12,36.12,0,0,0-26.24,11.36,35.7,35.7,0,0,0-9.69,27,36.08,36.08,0,0,0,33.31,33.6,35.68,35.68,0,0,0,6.62-.14V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V165.31A8,8,0,0,0,220.27,158.54ZM208,208H64V165.31a8,8,0,0,0-11.43-7.23,20,20,0,1,1,0-36.16A8,8,0,0,0,64,114.69V72h46.69a8,8,0,0,0,7.23-11.43,20,20,0,1,1,36.16,0A8,8,0,0,0,161.31,72H208v32.23a35.68,35.68,0,0,0-6.62-.14A36,36,0,0,0,204,176a35.36,35.36,0,0,0,4-.22Z"/>',
-	cardsThree: '<path d="M208,88H48a16,16,0,0,0-16,16v96a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V104A16,16,0,0,0,208,88Zm0,112H48V104H208v96ZM48,64a8,8,0,0,1,8-8H200a8,8,0,0,1,0,16H56A8,8,0,0,1,48,64ZM64,32a8,8,0,0,1,8-8H184a8,8,0,0,1,0,16H72A8,8,0,0,1,64,32Z"/>',
 	folders: '<path d="M224,64H154.67L126.93,43.2a16.12,16.12,0,0,0-9.6-3.2H72A16,16,0,0,0,56,56V72H40A16,16,0,0,0,24,88V200a16,16,0,0,0,16,16H192.89A15.13,15.13,0,0,0,208,200.89V184h16.89A15.13,15.13,0,0,0,240,168.89V80A16,16,0,0,0,224,64ZM192,200H40V88H85.33l29.87,22.4A8,8,0,0,0,120,112h72Zm32-32H208V112a16,16,0,0,0-16-16H122.67L94.93,75.2a16.12,16.12,0,0,0-9.6-3.2H72V56h45.33L147.2,78.4A8,8,0,0,0,152,80h72Z"/>',
 	tag: '<path d="M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z"/>',
-	signature: '<path d="M232,168H63.86c2.66-5.24,5.33-10.63,8-16.11,15,1.65,32.58-8.78,52.66-31.14,5,13.46,14.45,30.93,30.58,31.25,9.06.18,18.11-5.2,27.42-16.37C189.31,143.75,203.3,152,232,152a8,8,0,0,0,0-16c-30.43,0-39.43-10.45-40-16.11a7.67,7.67,0,0,0-5.46-7.75,8.14,8.14,0,0,0-9.25,3.49c-12.07,18.54-19.38,20.43-21.92,20.37-8.26-.16-16.66-19.52-19.54-33.42a8,8,0,0,0-14.09-3.37C101.54,124.55,88,133.08,79.57,135.29,88.06,116.42,94.4,99.85,98.46,85.9c6.82-23.44,7.32-39.83,1.51-50.1-3-5.38-9.34-11.8-22.06-11.8C61.85,24,49.18,39.18,43.14,65.65c-3.59,15.71-4.18,33.21-1.62,48s7.87,25.55,15.59,31.94c-3.73,7.72-7.53,15.26-11.23,22.41H24a8,8,0,0,0,0,16H37.41c-11.32,21-20.12,35.64-20.26,35.88a8,8,0,1,0,13.71,8.24c.15-.26,11.27-18.79,24.7-44.12H232a8,8,0,0,0,0-16ZM58.74,69.21C62.72,51.74,70.43,40,77.91,40c5.33,0,7.1,1.86,8.13,3.67,3,5.33,6.52,24.19-21.66,86.39C56.12,118.78,53.31,93,58.74,69.21Z"/>',
 	checkCircle: '<path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>',
 	arrowsClockwise: '<path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"/>',
-	pencilSimple: '<path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/>',
+	arrowCounterClockwise: '<path d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"/>',
+	calendarPlus: '<path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-48-56a8,8,0,0,1-8,8H136v16a8,8,0,0,1-16,0V160H104a8,8,0,0,1,0-16h16V128a8,8,0,0,1,16,0v16h16A8,8,0,0,1,160,152Z"/>',
+	linkSimple: '<path d="M165.66,90.34a8,8,0,0,1,0,11.32l-64,64a8,8,0,0,1-11.32-11.32l64-64A8,8,0,0,1,165.66,90.34ZM215.6,40.4a56,56,0,0,0-79.2,0L106.34,70.45a8,8,0,0,0,11.32,11.32l30.06-30a40,40,0,0,1,56.57,56.56l-30.07,30.06a8,8,0,0,0,11.31,11.32L215.6,119.6a56,56,0,0,0,0-79.2ZM138.34,174.22l-30.06,30.06a40,40,0,1,1-56.56-56.57l30.05-30.05a8,8,0,0,0-11.32-11.32L40.4,136.4a56,56,0,0,0,79.2,79.2l30.06-30.07a8,8,0,0,0-11.32-11.31Z"/>',
 	caretDown: '<path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/>',
-	dotsSixVertical: '<path d="M104,60A12,12,0,1,1,92,48,12,12,0,0,1,104,60Zm60,12a12,12,0,1,0-12-12A12,12,0,0,0,164,72ZM92,116a12,12,0,1,0,12,12A12,12,0,0,0,92,116Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,116ZM92,184a12,12,0,1,0,12,12A12,12,0,0,0,92,184Zm72,0a12,12,0,1,0,12,12A12,12,0,0,0,164,184Z"/>',
-	fileText: '<path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z"/>',
-	magnifyingGlass: '<path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/>',
-	filePlus: '<path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-40-64a8,8,0,0,1-8,8H136v16a8,8,0,0,1-16,0V160H104a8,8,0,0,1,0-16h16V128a8,8,0,0,1,16,0v16h16A8,8,0,0,1,160,152Z"/>',
-	calendarDots: '<path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-68-76a12,12,0,1,1-12-12A12,12,0,0,1,140,132Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,132ZM96,172a12,12,0,1,1-12-12A12,12,0,0,1,96,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,140,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,172Z"/>',
 	plus: '<path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/>',
 	cube: '<path d="m223.68 66.15l-88-48.15a15.88 15.88 0 0 0-15.36 0l-88 48.17a16 16 0 0 0-8.32 14v95.64a16 16 0 0 0 8.32 14l88 48.17a15.88 15.88 0 0 0 15.36 0l88-48.17a16 16 0 0 0 8.32-14V80.18a16 16 0 0 0-8.32-14.03M128 32l80.34 44L128 120L47.66 76ZM40 90l80 43.78v85.79l-80-43.75Zm96 129.57v-85.75L216 90v85.78Z"/>',
-	stack: '<path d="M230.91 172a8 8 0 0 1-2.91 10.91l-96 56a8 8 0 0 1-8.06 0l-96-56A8 8 0 0 1 36 169.09l92 53.65l92-53.65a8 8 0 0 1 10.91 2.91M220 121.09l-92 53.65l-92-53.65a8 8 0 0 0-8 13.82l96 56a8 8 0 0 0 8.06 0l96-56a8 8 0 1 0-8.06-13.82M24 80a8 8 0 0 1 4-6.91l96-56a8 8 0 0 1 8.06 0l96 56a8 8 0 0 1 0 13.82l-96 56a8 8 0 0 1-8.06 0l-96-56A8 8 0 0 1 24 80m23.88 0L128 126.74L208.12 80L128 33.26Z"/>',
-	shieldCheck: '<path d="M208 40H48a16 16 0 0 0-16 16v56c0 52.72 25.52 84.67 46.93 102.19c23.06 18.86 46 25.26 47 25.53a8 8 0 0 0 4.2 0c1-.27 23.91-6.67 47-25.53C198.48 196.67 224 164.72 224 112V56a16 16 0 0 0-16-16m0 72c0 37.07-13.66 67.16-40.6 89.42a129.3 129.3 0 0 1-39.4 22.2a128.3 128.3 0 0 1-38.92-21.81C61.82 179.51 48 149.3 48 112V56h160ZM82.34 141.66a8 8 0 0 1 11.32-11.32L112 148.69l50.34-50.35a8 8 0 0 1 11.32 11.32l-56 56a8 8 0 0 1-11.32 0Z"/>',
-	key: '<path d="M216.57 39.43a80 80 0 0 0-132.66 81.35L28.69 176A15.86 15.86 0 0 0 24 187.31V216a16 16 0 0 0 16 16h32a8 8 0 0 0 8-8v-16h16a8 8 0 0 0 8-8v-16h16a8 8 0 0 0 5.66-2.34l9.56-9.57A79.7 79.7 0 0 0 160 176h.1a80 80 0 0 0 56.47-136.57M224 98.1c-1.09 34.09-29.75 61.86-63.89 61.9H160a63.7 63.7 0 0 1-23.65-4.51a8 8 0 0 0-8.84 1.68L116.69 168H96a8 8 0 0 0-8 8v16H72a8 8 0 0 0-8 8v16H40v-28.69l58.83-58.82a8 8 0 0 0 1.68-8.84A63.7 63.7 0 0 1 96 95.92c0-34.14 27.81-62.8 61.9-63.89A64 64 0 0 1 224 98.1M192 76a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/>',
-	hardDrives: '<path d="M208 136H48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16m0 64H48v-48h160zm0-160H48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m0 64H48V56h160zm-16-24a12 12 0 1 1-12-12a12 12 0 0 1 12 12m0 96a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/>',
 	database: '<path d="M128 24c-53.83 0-96 24.6-96 56v96c0 31.4 42.17 56 96 56s96-24.6 96-56V80c0-31.4-42.17-56-96-56m80 104c0 9.62-7.88 19.43-21.61 26.92C170.93 163.35 150.19 168 128 168s-42.93-4.65-58.39-13.08C55.88 147.43 48 137.62 48 128v-16.64c17.06 15 46.23 24.64 80 24.64s62.94-9.68 80-24.64ZM69.61 53.08C85.07 44.65 105.81 40 128 40s42.93 4.65 58.39 13.08C200.12 60.57 208 70.38 208 80s-7.88 19.43-21.61 26.92C170.93 115.35 150.19 120 128 120s-42.93-4.65-58.39-13.08C55.88 99.43 48 89.62 48 80s7.88-19.43 21.61-26.92m116.78 149.84C170.93 211.35 150.19 216 128 216s-42.93-4.65-58.39-13.08C55.88 195.43 48 185.62 48 176v-16.64c17.06 15 46.23 24.64 80 24.64s62.94-9.68 80-24.64V176c0 9.62-7.88 19.43-21.61 26.92"/>',
 	globeSimple: '<path d="M128 24a104 104 0 1 0 104 104A104.12 104.12 0 0 0 128 24m87.62 96h-39.83c-1.79-36.51-15.85-62.33-27.38-77.6a88.19 88.19 0 0 1 67.22 77.6ZM96.23 136h63.54c-2.31 41.61-22.23 67.11-31.77 77c-9.55-9.9-29.46-35.4-31.77-77m0-16c2.31-41.61 22.23-67.11 31.77-77c9.55 9.93 29.46 35.43 31.77 77Zm11.36-77.6C96.06 57.67 82 83.49 80.21 120H40.37a88.19 88.19 0 0 1 67.22-77.6M40.37 136h39.84c1.82 36.51 15.85 62.33 27.38 77.6A88.19 88.19 0 0 1 40.37 136m108 77.6c11.53-15.27 25.56-41.09 27.38-77.6h39.84a88.19 88.19 0 0 1-67.18 77.6Z"/>',
+	fileText: '<path d="m213.66 82.34l-56-56A8 8 0 0 0 152 24H56a16 16 0 0 0-16 16v176a16 16 0 0 0 16 16h144a16 16 0 0 0 16-16V88a8 8 0 0 0-2.34-5.66M160 51.31L188.69 80H160ZM200 216H56V40h88v48a8 8 0 0 0 8 8h48zm-32-80a8 8 0 0 1-8 8H96a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8m0 32a8 8 0 0 1-8 8H96a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8"/>',
+	lockSimple: '<path d="M208 80h-32V56a48 48 0 0 0-96 0v24H48a16 16 0 0 0-16 16v112a16 16 0 0 0 16 16h160a16 16 0 0 0 16-16V96a16 16 0 0 0-16-16M96 56a32 32 0 0 1 64 0v24H96Zm112 152H48V96h160z"/>',
+	squaresFour: '<path d="M104 40H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m0 64H56V56h48zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m0 64h-48V56h48zm-96 32H56a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16m0 64H56v-48h48zm96-64h-48a16 16 0 0 0-16 16v48a16 16 0 0 0 16 16h48a16 16 0 0 0 16-16v-48a16 16 0 0 0-16-16m0 64h-48v-48h48z"/>',
+	layout: '<path d="M216 40H40a16 16 0 0 0-16 16v144a16 16 0 0 0 16 16h176a16 16 0 0 0 16-16V56a16 16 0 0 0-16-16m0 16v40H40V56ZM40 112h56v88H40Zm176 88H112v-88h104z"/>',
+	webhooks: '<path d="M178.16 176h-66.84a48 48 0 1 1-85.72-36.81a8 8 0 0 1 12.8 9.61A31.7 31.7 0 0 0 32 168a32 32 0 0 0 64 0a8 8 0 0 1 8-8h74.16a16 16 0 1 1 0 16M64 184a16 16 0 0 0 14.08-23.61l35.77-58.14a8 8 0 0 0-2.62-11a32 32 0 1 1 46.1-40.06a8 8 0 1 0 14.67-6.4a48 48 0 1 0-75.62 55.33L64.44 152H64a16 16 0 0 0 0 32m128-64a48.2 48.2 0 0 0-18 3.49L142.08 71.6A16 16 0 1 0 128 80h.44l35.78 58.15a8 8 0 0 0 11 2.61A32 32 0 1 1 192 200a8 8 0 0 0 0 16a48 48 0 0 0 0-96"/>',
+	arrowsLeftRight: '<path d="m213.66 181.66l-32 32a8 8 0 0 1-11.32-11.32L188.69 184H48a8 8 0 0 1 0-16h140.69l-18.35-18.34a8 8 0 0 1 11.32-11.32l32 32a8 8 0 0 1 0 11.32m-139.32-64a8 8 0 0 0 11.32-11.32L67.31 88H208a8 8 0 0 0 0-16H67.31l18.35-18.34a8 8 0 0 0-11.32-11.32l-32 32a8 8 0 0 0 0 11.32Z"/>',
 };
 
 // MCP clients on the left of the agents illustration; `logo` keys into AgentLogos.
@@ -129,96 +70,141 @@ const agentClients = [
 	{ label: "Any MCP client" },
 ] as const;
 
-// Tool-call trace: a human label, then the real EmDash MCP tool in a chip.
-// The expanded row shows the arguments the agent passed (abridged).
-const agentTools = [
-	{ label: "Check for duplicates", tool: "search", icon: ph.magnifyingGlass },
-	{
-		label: "Create draft",
-		tool: "content_create",
-		icon: ph.filePlus,
-		detail: ['collection: "posts"', 'data: { title: "Summer sale starts June 1" }'],
-	},
-	{ label: "Schedule for June 1", tool: "content_schedule", icon: ph.calendarDots },
+// The agent's steps, each with the real EmDash MCP tool behind it.
+const agentSteps = [
+	{ label: "Check for duplicates", tool: "search" },
+	{ label: "Create draft", tool: "content_create" },
+	{ label: "Schedule for June 1", tool: "content_schedule" },
 ];
 
-// The admin sidebar, in the real admin's order and icons (Dashboard omitted).
-const adminNav = [
-	{
-		label: "Content",
-		items: [
-			{ label: "Pages", icon: ph.browser },
-			{ label: "Posts", icon: ph.newspaperFill, active: true },
-			{ label: "Media", icon: ph.imagesSquare },
-		],
-	},
-	{
-		label: "Manage",
-		items: [
-			{ label: "Comments", icon: ph.chats },
-			{ label: "Menus", icon: ph.rows },
-			{ label: "Redirects", icon: ph.path },
-			{ label: "Widgets", icon: ph.puzzlePiece },
-			{ label: "Sections", icon: ph.cardsThree },
-			{ label: "Categories", icon: ph.folders },
-			{ label: "Tags", icon: ph.tag },
-			{ label: "Bylines", icon: ph.signature },
-		],
-	},
-];
+// The Astro and WordPress marks (24px viewBox), from Simple Icons.
+const astroMark = '<path d="M8.358 20.162c-1.186-1.07-1.532-3.316-1.038-4.944.856 1.026 2.043 1.352 3.272 1.535 1.897.283 3.76.177 5.522-.678.202-.098.388-.229.608-.36.166.473.209.95.151 1.437-.14 1.185-.738 2.1-1.688 2.794-.38.277-.782.525-1.175.787-1.205.804-1.531 1.747-1.078 3.119l.044.148a3.158 3.158 0 0 1-1.407-1.188 3.31 3.31 0 0 1-.544-1.815c-.004-.32-.004-.642-.048-.958-.106-.769-.472-1.113-1.161-1.133-.707-.02-1.267.411-1.415 1.09-.012.053-.028.104-.045.165h.002zm-5.961-4.445s3.24-1.575 6.49-1.575l2.451-7.565c.092-.366.36-.614.662-.614.302 0 .57.248.662.614l2.45 7.565c3.85 0 6.491 1.575 6.491 1.575L16.088.727C15.93.285 15.663 0 15.303 0H8.697c-.36 0-.615.285-.784.727l-5.516 14.99z"/>';
+const wordpressMark = '<path d="M21.469 6.825c.84 1.537 1.318 3.3 1.318 5.175 0 3.979-2.156 7.456-5.363 9.325l3.295-9.527c.615-1.54.82-2.771.82-3.864 0-.405-.026-.78-.07-1.11m-7.981.105c.647-.03 1.232-.105 1.232-.105.582-.075.514-.93-.067-.899 0 0-1.755.135-2.88.135-1.064 0-2.85-.15-2.85-.15-.585-.03-.661.855-.075.885 0 0 .54.061 1.125.09l1.68 4.605-2.37 7.08L5.354 6.9c.649-.03 1.234-.1 1.234-.1.585-.075.516-.93-.065-.896 0 0-1.746.138-2.874.138-.2 0-.438-.008-.69-.015C4.911 3.15 8.235 1.215 12 1.215c2.809 0 5.365 1.072 7.286 2.833-.046-.003-.091-.009-.141-.009-1.06 0-1.812.923-1.812 1.914 0 .89.513 1.643 1.06 2.531.411.72.89 1.643.89 2.977 0 .915-.354 1.994-.821 3.479l-1.075 3.585-3.9-11.61.001.014zM12 22.784c-1.059 0-2.081-.153-3.048-.437l3.237-9.406 3.315 9.087c.024.053.05.101.078.149-1.12.393-2.325.609-3.582.609M1.211 12c0-1.564.336-3.05.935-4.39L7.29 21.709C3.694 19.96 1.212 16.271 1.211 12M12 0C5.385 0 0 5.385 0 12s5.385 12 12 12 12-5.385 12-12S18.615 0 12 0"/>';
 
+// What the importer brings over, under the names, icons, and order of the admin sidebar.
 const importRows = [
-	{ label: "Posts and pages", count: 128 },
-	{ label: "Media files", count: 342 },
-	{ label: "Categories and tags", count: 36 },
+	{ label: "Pages", icon: ph.browser, count: 24 },
+	{ label: "Posts", icon: ph.newspaper, count: 104 },
+	{ label: "Media", icon: ph.imagesSquare, count: 342 },
+	{ label: "Categories", icon: ph.folders, count: 12 },
+	{ label: "Tags", icon: ph.tag, count: 24 },
 ];
 
-// This site's generated `emdash-env.d.ts`, from the Post interface. The panel
-// clips and fades the rest. `thread` marks the Content field through the flow.
-const typeWindow = sourceWindow(envTypesSource, "export interface Post {", 10);
-const typeLines = typeWindow.lines.map((line) => ({
-	html: highlight(line, declarationTokens),
-	thread: line.trimStart().startsWith("content?:"),
+// The generated type of a Post field, from this site's `emdash-env.d.ts`.
+const envLines = envTypesSource.split("\n").map((line) => line.trim());
+const postStart = envLines.indexOf("export interface Post {");
+const postTypes = postStart < 0 ? [] : envLines.slice(postStart, envLines.indexOf("}", postStart));
+const typeOf = (slug: string) => {
+	const [name = "", type = ""] = (postTypes.find((line) => line.startsWith(slug)) ?? "").split(/(?<=:) /);
+	return { name, type: type.replace(";", "") };
+};
+
+// A post's text fields, as the admin lists them and as their generated types.
+const postFields = [
+	{ label: "Title", kind: "String", type: typeOf("title") },
+	{ label: "Excerpt", kind: "Text", type: typeOf("excerpt") },
+	{ label: "Content", kind: "PortableText", type: typeOf("content") },
+];
+
+// The Post interface as it is generated: the post's fields sit among the ones
+// every entry has. Lines without a `field` stay in the background.
+const typeLine = (slug: string, field?: number) => ({ ...typeOf(slug), field });
+const typeLines = [
+	typeLine("id"),
+	typeLine("slug"),
+	typeLine("status"),
+	{ name: "featured_image?:", type: "", field: 0 },
+	...postFields.map(({ type }, index) => ({ ...type, field: index + 1 })),
+	typeLine("createdAt"),
+	typeLine("updatedAt"),
+	typeLine("publishedAt"),
+];
+
+/** Seeds the example post's cover: a sun on the horizon. */
+const coverSeed = "less-software";
+
+// A post's history, oldest first.
+const history = [
+	{ time: "Mar 12", label: "Published" },
+	{ time: "Yesterday", label: "Revision saved", restorable: true },
+	{ time: "Just now", label: "Draft saved", current: true },
+	{ time: "Jun 1", label: "Scheduled", upcoming: true },
+];
+
+// The first two weeks of June 2027, as the date picker shows them.
+const scheduleDays = [30, 31, ...Array.from({ length: 12 }, (_, index) => index + 1)].map((day, index) => ({
+	day,
+	inMonth: index > 1,
+	selected: index === 2,
 }));
 
-// The Capabilities block's definition in this site's plugin. `thread` marks
-// the label the slash menu shows.
-const blockWindow = sourceWindow(pluginSource, 'type: "marketing.capabilities"', 8, -1);
-const blockLines = blockWindow.lines.map((line) => ({
-	html: highlight(line, sourceTokens),
-	thread: line.trimStart().startsWith("label:"),
-}));
+// The blocks the home page is built from, as this site's plugin defines them.
+const pageBlocks = portableTextBlocks
+	.map(({ type }) => type)
+	.filter((type) => ["marketing.hero", "marketing.capabilities", "marketing.faq"].includes(type));
 
-// A window onto the editor's slash menu: the built-in Section command, then
-// this site's plugin blocks in registration order (more follow below the fold).
-// Plugin blocks without an icon get the admin's default Cube.
-const slashItems = [
-	{ label: "Section", description: "Insert a reusable section", icon: ph.stack, active: false },
-	...portableTextBlocks.slice(0, 3).map((block) => ({
-		label: block.label,
-		description: block.description ?? `Embed a ${block.label}`,
-		icon: ph.cube,
-		active: block.type === "marketing.capabilities",
-	})),
+// What the copy says a plugin can add, each as a real plugin declares it: two of this site's
+// own, EmDash's audit log and the forms plugin. An ellipsis stands for what is left out.
+const extensionPoints = [
+	{
+		label: "Block types",
+		icon: ph.squaresFour,
+		file: ["marketing-blocks", "index.ts"],
+		code: ["portableTextBlocks: [", ...pageBlocks.map((type) => `  { type: "${type}", … },`), "],"],
+	},
+	{
+		label: "Admin pages",
+		icon: ph.layout,
+		file: ["showcase-review", "index.ts"],
+		code: ["pages: [{", '  path: "/",', '  label: "Showcase review",', '  icon: "inbox",', "}],"],
+	},
+	{
+		label: "Hooks",
+		icon: ph.webhooks,
+		file: ["audit-log", "plugin.ts"],
+		code: [
+			"hooks: {",
+			'  "content:afterSave": { … },',
+			'  "content:afterDelete": { … },',
+			'  "media:afterUpload": { … },',
+			"},",
+		],
+	},
+	{
+		label: "Storage",
+		icon: ph.database,
+		file: ["plugin-forms", "index.ts"],
+		code: ["storage: {", '  forms: { indexes: ["status", …], … },', "  submissions: { … },", "},"],
+	},
+	{
+		label: "API routes",
+		icon: ph.arrowsLeftRight,
+		file: ["showcase-review", "index.ts"],
+		code: ["routes: {", '  "check-site": {', "    handler: async (ctx) => { … },", "  },", "},"],
+	},
 ];
-const slashSummary = slashItems.map((item) => item.label);
 
-// Capability labels as the admin's consent dialog words them.
-const consentCapabilities = ["Read your content", "Make network requests to: hooks.slack.com"];
+// Strings, and the keys those five go under.
+const codeTokens = /("[^"]*"|\b(?:portableTextBlocks|pages|hooks|storage|routes)(?=:))/;
 
-const isolateDenied = [
-	{ label: "Environment variables", icon: ph.key },
-	{ label: "Filesystem", icon: ph.hardDrives },
-	{ label: "Other plugins’ storage", icon: ph.database },
-	{ label: "Undeclared hosts", icon: ph.globeSimple },
+// A line from the code to each of the five, on a 100 by 36 grid that stretches sideways.
+const extensionTraces = [
+	"M42 0V5.5L40 12.5H12L10 19.5V36",
+	"M46 0V13.5L44 20.5H32L30 27.5V36",
+	"M50 0V36",
+	"M54 0V13.5L56 20.5H68L70 27.5V36",
+	"M58 0V5.5L60 12.5H88L90 19.5V36",
 ];
 
-// Field rows copy the admin's custom-field list: label, slug, type, and flags.
-const schemaFields = [
-	{ label: "Title", slug: "title", type: "String", flags: ["Required", "Searchable"] },
-	{ label: "Excerpt", slug: "excerpt", type: "Text", flags: [] },
-	{ label: "Content", slug: "content", type: "PortableText", flags: ["Searchable"], thread: true },
+// What the example plugin asks for. A checkout reads the products and talks to Stripe, nothing else.
+const consentCapabilities = [
+	{ label: "Read your content", icon: ph.fileText },
+	{ label: "Make network requests to:", icon: ph.globeSimple, host: "api.stripe.com" },
 ];
+
+// What stays out of the plugin's reach, whatever it declares.
+const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ storage", "Undeclared hosts"];
+
 ---
 
 <section class="capabilities" id={key} aria-labelledby={headingId}>
@@ -232,138 +218,93 @@ const schemaFields = [
 		</header>
 
 		<div class="cap-grid">
+			<div class="cap-shine" aria-hidden="true" data-shine></div>
+
 			{/* 1. Astro foundation: the anchor. */}
 			<div class="cap-card cap-card--anchor">
 				<div class="cap-copy cap-copy--anchor">
-					<h3 class="cap-title cap-title--anchor">The Astro-native CMS</h3>
+					<h3 class="cap-title cap-title--anchor">
+						The <span class="astro-name"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={astroMark} />Astro-native</span> CMS
+					</h3>
 					<p class="cap-text">
 						First-class Astro integration. Define content types in the admin, get TypeScript types generated from
 						your schema, and render every entry on the server from structured JSON.
 					</p>
 				</div>
 
-				<ol class="flow">
-					<li class="flow-step">
-						<div
-							class="ui flow-panel"
-							role="img"
-							aria-label="The Posts content type in the admin: a required, searchable Title string, an Excerpt text field, and a searchable Content Portable Text field."
-						>
-							<div class="ui-bar">
-								<span>Content types</span><span class="ui-sep">/</span><span class="ui-strong">Posts</span>
-								<span class="ui-pill">3 fields</span>
-							</div>
-							<div class="schema">
-								{schemaFields.map((field) => (
-									<div class:list={["schema-row", { thread: field.thread }]}>
-										<svg class="schema-grip" viewBox="0 0 24 24" set:html={icons.grip} />
-										<div class="schema-main">
-											<p class="schema-head">
-												<span class="schema-name">{field.label}</span>
-												<code class="schema-slug">{field.slug}</code>
-											</p>
-											<p class="schema-meta">
-												<span>{field.type}</span>
-												{field.flags.map((flag) => <span class="schema-flag">{flag}</span>)}
-											</p>
-										</div>
-									</div>
-								))}
-								<div class="schema-add"><svg viewBox="0 0 24 24" set:html={icons.plus} />Add field</div>
-							</div>
-						</div>
-						<p class="flow-caption"><span class="flow-num" aria-hidden="true">01</span><strong>Model</strong><span>Fields defined in the admin</span></p>
-						<span class="flow-link" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={icons.chevron} /></span>
-					</li>
-
-					<li class="flow-step">
-						<div
-							class="ui flow-panel"
-							role="img"
-							aria-label="The EmDash editor with a draft post titled Small tools, big impact, ready to publish."
-						>
-							<div class="ui-bar">
-								<span>Posts</span><span class="ui-sep">/</span><span class="ui-strong">Edit</span>
-								<span class="ui-pill"><span class="ui-pill-dot ui-pill-dot--draft"></span>Draft</span>
-							</div>
-							<div class="edit">
-								<p class="edit-label">Title</p>
-								<p class="edit-input">Small tools, big impact</p>
-								<p class="edit-label">Content</p>
-								<div class="edit-rich">
-									<div class="edit-toolbar">
-										<span class="is-on"><svg viewBox="0 0 24 24" set:html={icons.bold} /></span>
-										<span><svg viewBox="0 0 24 24" set:html={icons.italic} /></span>
-										<span><svg viewBox="0 0 24 24" set:html={icons.heading} /></span>
-										<span class="edit-toolbar-sep"></span>
-										<span><svg viewBox="0 0 24 24" set:html={icons.list} /></span>
-										<span><svg viewBox="0 0 24 24" set:html={icons.link} /></span>
-									</div>
-									<div class="edit-body thread">
-										<p><strong>The best tools</strong> do one thing well.<span class="editor-caret"></span></p>
-									</div>
-								</div>
-							</div>
-							<div class="ui-foot">
-								<span class="ui-btn ui-btn--primary">Publish</span>
-							</div>
-						</div>
-						<p class="flow-caption"><span class="flow-num" aria-hidden="true">02</span><strong>Edit</strong><span>Drafts, revisions, and preview</span></p>
-						<span class="flow-link" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={icons.chevron} /></span>
-					</li>
-
-					<li class="flow-step">
-						<div
-							class="ui flow-panel"
-							role="img"
-							aria-label="The generated emdash-env.d.ts file, showing the Post interface with its id, slug, status, title, excerpt, and content fields."
-						>
-							<div class="ui-bar">
-								<span class="ui-file">emdash-env.d.ts</span>
-								<span class="ui-pill"><span class="ui-pill-dot ui-pill-dot--accent"></span>Generated</span>
-							</div>
-							<div class="code">
-								{typeLines.map((line, index) => (
-									<div class:list={["code-line", { thread: line.thread }]}>
-										<span class="code-n">{typeWindow.start + index}</span>
-										<code set:html={line.html} />
-									</div>
+				<div class="steps-stage">
+					<ol class="steps" aria-label="A post, from its fields to its page">
+						<li class="step">
+							<div class="skin skin--model">
+								<p class="skin-cover" data-field={0}>
+									<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.imagesSquare} />
+									<span>Featured image</span><span>Image</span>
+								</p>
+								{postFields.map((field, index) => (
+									<p class="skin-field" data-field={index + 1}><span>{field.label}</span><span>{field.kind}</span></p>
 								))}
 							</div>
-						</div>
-						<p class="flow-caption"><span class="flow-num" aria-hidden="true">03</span><strong>Type</strong><span>Types generated from your schema</span></p>
-						<span class="flow-link" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={icons.chevron} /></span>
-					</li>
-
-					<li class="flow-step">
-						<div
-							class="ui flow-panel"
-							role="img"
-							aria-label="The published post rendered on the site at yoursite.com/blog/small-tools-big-impact."
-						>
-							<div class="ui-bar">
-								<span class="ui-url">
-									<svg viewBox="0 0 24 24" set:html={icons.lock} />
-									<span class="ui-url-text"><span class="ui-url-host">yoursite.com</span>/blog/small-tools-big-impact</span>
-								</span>
+							<p class="step-caption"><strong>Model</strong><span>Fields defined in the admin</span></p>
+						</li>
+						<li class="step">
+							<span class="step-arrow" aria-hidden="true"><svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} /></span>
+							<div class="skin skin--edit">
+								<div class="skin-cover" data-field={0}><PostCover slug={coverSeed} variant="card" /></div>
+								<p class="skin-field skin-title" data-field={1}><span class="draft-title" data-draft-title>Small tools, big impact</span><span class="caret" aria-hidden="true"></span></p>
+								<p class="skin-field" data-field={2}>Notes on building software that does less, and does it well.</p>
+								<p class="skin-field skin-content" data-field={3}>
+									<span class="selection"><span class="is-bold" data-marked>The best tools</span><span class="format-bar" role="group" aria-label="Format the selected words" hidden data-format-bar>
+										<button type="button" aria-pressed="true" aria-label="Bold" data-format="is-bold"><b>B</b></button>
+										<button type="button" aria-pressed="false" aria-label="Italic" data-format="is-italic"><i>I</i></button>
+										<button type="button" aria-pressed="false" aria-label="Underline" data-format="is-underlined"><u>U</u></button>
+									</span></span> do one thing well.
+								</p>
 							</div>
-							<div class="site">
-								<p class="site-meta">Blog · June 1</p>
-								<p class="site-title">Small tools, big impact</p>
-								<p class="site-excerpt">Notes on building software that does less, and does it well.</p>
-								<div class="site-body thread">
-									<p><strong>The best tools</strong> do one thing well.</p>
-									<span class="sk sk--100"></span>
-									<span class="sk sk--100"></span>
-									<span class="sk sk--72"></span>
-								</div>
-								<span class="sk sk--100"></span>
-								<span class="sk sk--90"></span>
+							<p class="step-caption"><strong>Edit</strong><span>Drafts, revisions, and preview</span></p>
+						</li>
+						<li class="step">
+							<span class="step-arrow" aria-hidden="true"><svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} /></span>
+							<div class="skin skin--types">
+								<p class="type-line"><i>export interface</i> Post {"{"}</p>
+								{typeLines.map(({ name, type, field }) => (
+									<p
+										class:list={["type-line", "type-line--in", { "type-line--entry": field === undefined }]}
+										data-field={field}
+									>
+										{field === 0 ? (
+											<Fragment>
+												{`${name} {`}
+												<span>src?: <b>string</b>;</span>
+												<span>alt?: <b>string</b>;</span>
+												<span><i>…</i></span>
+												{"};"}
+											</Fragment>
+										) : (
+											<Fragment>{`${name} `}<b>{type}</b>;</Fragment>
+										)}
+									</p>
+								))}
+								<p class="type-line">{"}"}</p>
 							</div>
-						</div>
-						<p class="flow-caption"><span class="flow-num" aria-hidden="true">04</span><strong>Render</strong><span>Astro pages via <code>getEmDashEntry()</code></span></p>
-					</li>
-				</ol>
+							<p class="step-caption"><strong>Type</strong><span>Types generated from your schema</span></p>
+						</li>
+						<li class="step">
+							<span class="step-arrow" aria-hidden="true"><svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} /></span>
+							<div class="skin skin--page">
+								<div class="skin-cover" data-field={0}><PostCover slug={coverSeed} variant="card" /></div>
+								<p class="skin-field skin-meta">Blog · June 1</p>
+								<p class="skin-field skin-title" data-page-title data-field={1}>Small tools, big impact</p>
+								<p class="skin-field skin-excerpt" data-field={2}>Notes on building software that does less, and does it well.</p>
+								<p class="skin-field skin-content" data-field={3}><span class="is-bold" data-marked>The best tools</span> do one thing well.</p>
+							</div>
+							<p class="step-caption"><strong>Render</strong><span>
+									Astro pages via <a
+										class="code-chip"
+										href="https://docs.emdashcms.com/reference/api/#getemdashentry"><code>getEmDashEntry()</code></a>
+								</span></p>
+						</li>
+					</ol>
+				</div>
 			</div>
 
 			{/* 2. Familiar CMS experience. */}
@@ -378,60 +319,18 @@ const schemaFields = [
 				<div
 					class="cap-visual visual-familiar"
 					role="img"
-					aria-label="The EmDash admin sidebar with Pages, Posts, and Media under Content, beside a completed WordPress import of posts, pages, media, categories, and tags."
+					aria-label="A completed WordPress import: pages, posts, media, categories, and tags, each under the same name in EmDash."
 				>
-					<div class="ui admin-nav">
-						<div class="admin-brand">
-							<svg class="admin-logo" viewBox="0 0 75 75" fill="none">
-								<rect x="3" y="3" width="69" height="69" rx="10.518" stroke={`url(#${key}-logo-border)`} stroke-width="6" />
-								<rect x="18" y="34" width="39.3661" height="6.56101" fill={`url(#${key}-logo-dash)`} />
-								<defs>
-									<linearGradient id={`${key}-logo-border`} x1="-43" y1="124" x2="92.42" y2="-41.75" gradientUnits="userSpaceOnUse">
-										<stop stop-color="#0F006B" />
-										<stop offset="0.1667" stop-color="#5D0C83" />
-										<stop offset="0.3333" stop-color="#CE2F55" />
-										<stop offset="0.4167" stop-color="#FF6633" />
-										<stop offset="0.5833" stop-color="#FBAD41" />
-										<stop offset="0.75" stop-color="#FFE9CB" />
-										<stop offset="1" stop-color="white" />
-									</linearGradient>
-									<linearGradient id={`${key}-logo-dash`} x1="91.5" y1="27.5" x2="28.12" y2="54.18" gradientUnits="userSpaceOnUse">
-										<stop stop-color="white" />
-										<stop offset="0.1293" stop-color="#FFF8EE" />
-										<stop offset="0.6171" stop-color="#FBAD41" />
-										<stop offset="0.848" stop-color="#F6821F" />
-										<stop offset="1" stop-color="#FF6633" />
-									</linearGradient>
-								</defs>
-							</svg>
-							My Site
-						</div>
-						{adminNav.map((group) => (
-							<div class="admin-section">
-								<p class="admin-group">{group.label}</p>
-								{group.items.map((item) => (
-									<div class:list={["admin-item", { "is-active": item.active }]}>
-										<svg class="ph" viewBox="0 0 256 256" set:html={item.icon} />
-										{item.label}
-									</div>
-								))}
-							</div>
-						))}
-					</div>
-					<div class="ui import-card">
-						<div class="ui-bar">
+					<div class="ui import">
+						<div class="import-bar">
+							<svg class="import-mark" viewBox="0 0 24 24" set:html={wordpressMark} />
 							<span class="ui-strong">Import from WordPress</span>
-							<span class="ui-pill"><span class="ui-pill-dot ui-pill-dot--success"></span>Complete</span>
-						</div>
-						<div class="import-file">
-							<svg class="ph" viewBox="0 0 256 256" set:html={ph.fileText} />
-							<code>export.xml</code>
-							<span>2.4 MB</span>
+							<span class="import-state">Complete</span>
 						</div>
 						<ul class="import-list">
 							{importRows.map((row) => (
-								<li>
-									<svg class="ph" viewBox="0 0 256 256" set:html={ph.checkCircle} />
+								<li class="import-row">
+									<svg class="ph" viewBox="0 0 256 256" set:html={row.icon} />
 									<span>{row.label}</span>
 									<span class="import-count">{row.count}</span>
 								</li>
@@ -450,52 +349,53 @@ const schemaFields = [
 						share preview links before anything goes live.
 					</p>
 				</div>
-				<div
-					class="cap-visual visual-editorial"
-					role="img"
-					aria-label="The EmDash publish panel. The live version published on March 12 stays public while draft changes wait, ready to publish now or schedule for later."
-				>
-					<div class="timeline">
-						<div class="tl-item">
-							<span class="tl-dot"></span>
-							<p class="tl-time">Mar 12</p>
-							<p class="tl-label">Published</p>
-						</div>
-						<div class="tl-item">
-							<span class="tl-dot"></span>
-							<p class="tl-time">Yesterday</p>
-							<p class="tl-label">Revision saved</p>
-						</div>
-						<div class="tl-item tl-item--current ui">
-							<span class="tl-dot"></span>
-							<p class="tl-time">Just now</p>
-							<p class="tl-label">Draft saved</p>
-						</div>
-					</div>
+				<div class="cap-visual visual-editorial" data-editorial>
+					<ol class="history" aria-label="The post’s history">
+						{history.map((item) => (
+							<li class:list={["history-item", { "is-current": item.current, "is-upcoming": item.upcoming }]}>
+								<span class="history-time" data-schedule-day={item.upcoming}>{item.time}</span>
+								<span class="history-label" data-draft-label={item.current}>{item.label}</span>
+								{item.restorable && (
+									<button type="button" class="history-restore" aria-label="Restore yesterday’s revision" title="Restore" hidden data-restore>
+										<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.arrowCounterClockwise} />
+									</button>
+								)}
+							</li>
+						))}
+					</ol>
 					<div class="ui publish">
 						<div class="publish-bar">
-							<span class="ui-btn ui-btn--primary">Publish changes<svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} /></span>
+							<span class="publish-link"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.linkSimple} />Preview link</span>
+							<span class="ui-btn ui-btn--primary">Publish changes</span>
 						</div>
-						<div class="publish-body">
-							<div class="publish-head">
-								<p class="publish-title">Publish</p>
-								<svg class="ph publish-handle" viewBox="0 0 256 256" set:html={ph.dotsSixVertical} />
+						<div class="publish-versions">
+							<div class="publish-row">
+								<svg class="ph publish-icon--live" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.checkCircle} />
+								<p><strong>Live version</strong><span>Visitors still see the published version</span></p>
 							</div>
-							<div class="publish-summary">
-								<div class="publish-versions">
-									<div class="publish-row">
-										<svg class="ph publish-icon publish-icon--live" viewBox="0 0 256 256" set:html={ph.checkCircle} />
-										<p><strong>Live version</strong><span>Visitors still see the published version</span></p>
-									</div>
-									<div class="publish-row">
-										<svg class="ph publish-icon publish-icon--draft" viewBox="0 0 256 256" set:html={ph.arrowsClockwise} />
-										<p><strong>Draft changes</strong><span>Ready to publish now or schedule for later</span></p>
-									</div>
-								</div>
-								<div class="publish-meta">
-									<p><span>Publication date</span><span class="publish-value">Mar 12, 9:00 AM<svg class="ph" viewBox="0 0 256 256" set:html={ph.pencilSimple} /></span></p>
-									<p><span>Created and updated</span><svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} /></p>
-								</div>
+							<div class="publish-row">
+								<svg class="ph publish-icon--draft" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.arrowsClockwise} />
+								<p>
+									<strong>Draft changes</strong>
+									<span>Scheduled for <span data-schedule-day>Jun 1</span>, 9:00 AM</span>
+								</p>
+							</div>
+						</div>
+						<span class="publish-schedule"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.calendarPlus} />Schedule</span>
+						<div class="ui ui--popover picker" role="radiogroup" aria-label="Schedule date">
+							<p class="picker-head"><strong>June</strong><span>9:00 AM</span></p>
+							<div class="picker-days">
+								{["S", "M", "T", "W", "T", "F", "S"].map((name) => <span class="picker-name" aria-hidden="true">{name}</span>)}
+								{scheduleDays.map(({ day, inMonth, selected }) => (
+									inMonth ? (
+										<label class="picker-day">
+											<input type="radio" name={`${key}-day`} value={day} checked={selected} aria-label={`June ${day}`} disabled data-day />
+											{day}
+										</label>
+									) : (
+										<span class="picker-day" aria-hidden="true">{day}</span>
+									)
+								))}
 							</div>
 						</div>
 					</div>
@@ -516,6 +416,7 @@ const schemaFields = [
 					class="cap-visual visual-agents"
 					role="img"
 					aria-label="A Claude session. Asked to draft a summer sale post for June 1 at 9 AM, it calls the site's search, content_create, and content_schedule MCP tools, and the post is scheduled for June 1 at 9 AM."
+					data-agent
 				>
 					<ul class="clients">
 						{agentClients.map((client) => (
@@ -530,35 +431,19 @@ const schemaFields = [
 						))}
 					</ul>
 					<div class="ui session">
-						<div class="ui-bar session-bar">
-							<AgentLogos only={["claude"]} />
-							<span class="ui-strong">Claude</span>
-						</div>
-						<div class="session-body">
-							<p class="session-ask">Draft a summer sale post for June 1 at 9 AM.</p>
-							<div class="session-tools">
-								<p class="session-tools-head"><svg class="ph" viewBox="0 0 256 256" set:html={ph.caretDown} />3 tool calls</p>
-								{agentTools.map((tool) => (
-									<div class="session-tool">
-										<div class="session-tool-row">
-											<span class="session-tool-icon">
-												<svg class="ph" viewBox="0 0 256 256" set:html={tool.detail ? ph.caretDown : tool.icon} />
-											</span>
-											<span class="session-tool-label">{tool.label}</span>
-											<code class="session-tool-chip">{tool.tool}</code>
-										</div>
-										{tool.detail && (
-											<div class="session-tool-detail">
-												{tool.detail.map((line) => <code>{line}</code>)}
-											</div>
-										)}
-									</div>
-								))}
-							</div>
-							<div class="session-result">
-								<span class="session-result-icon"><svg class="ph" viewBox="0 0 256 256" set:html={ph.newspaperFill} /></span>
-								<p><strong>Summer sale starts June 1</strong><span>Scheduled for Jun 1, 9:00 AM</span></p>
-							</div>
+						<p class="session-ask">Draft a summer sale post for June 1 at 9 AM.</p>
+						<ol class="session-steps">
+							{agentSteps.map((step, index) => (
+								<li class="session-step" style={`--step: ${index}`}>
+									<span class="session-status"><svg class="ph" viewBox="0 0 256 256" set:html={ph.checkCircle} /></span>
+									<span class="session-label" data-text={step.label}>{step.label}</span>
+									<code class="session-tool">{step.tool}</code>
+								</li>
+							))}
+						</ol>
+						<div class="session-result" style={`--step: ${agentSteps.length}`}>
+							<svg class="ph" viewBox="0 0 256 256" set:html={ph.newspaperFill} />
+							<p><strong>Summer sale starts June 1</strong><span>Scheduled for Jun 1, 9:00 AM</span></p>
 						</div>
 					</div>
 				</div>
@@ -573,34 +458,40 @@ const schemaFields = [
 						this page is a block from this site’s own plugin.
 					</p>
 				</div>
-				<div
-					class="cap-visual visual-extend"
-					role="img"
-					aria-label={`This site's marketing-blocks plugin source defining the Capabilities block, beside the editor's insert menu listing ${slashSummary.slice(0, -1).join(", ")}, and ${slashSummary.at(-1)}, with Capabilities selected.`}
-				>
-					<div class="ext-stack">
-						<div class="ui ext-code">
-							<div class="ui-bar">
-								<span class="ui-file"><span class="ui-file-dir"><span class="ui-file-root">src/plugins/</span>marketing-blocks/</span>index.ts</span>
-							</div>
-							<div class="code">
-								{blockLines.map((line, index) => (
-									<div class:list={["code-line", { thread: line.thread }]}>
-										<span class="code-n">{blockWindow.start + index}</span>
-										<code set:html={line.html} />
-									</div>
-								))}
-							</div>
+				<div class="cap-visual visual-extend">
+					<div class="extend">
+						<div class="ui plugin">
+							{extensionPoints.map(({ file, code }) => (
+								<div class="plugin-file">
+									<p class="plugin-bar">
+										<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.cube} />
+										<span>{file[0]}<i>/{file[1]}</i></span>
+									</p>
+									<code class="plugin-code">
+										{code.map((line) => (
+											<span>
+												{line.split(codeTokens).map((part, index) => {
+													if (index % 2 === 0) return part;
+													return part.startsWith('"') ? <b>{part}</b> : <em>{part}</em>;
+												})}
+											</span>
+										))}
+									</code>
+								</div>
+							))}
 						</div>
-						<div class="ui ext-menu">
-							<div class="ext-menu-list">
-								{slashItems.map((item) => (
-									<div class:list={["ext-item", { "is-active thread": item.active }]}>
-										<svg class="ph" viewBox="0 0 256 256" set:html={item.icon} />
-										<p><strong>{item.label}</strong><span>{item.description}</span></p>
-									</div>
-								))}
-							</div>
+						<svg class="traces" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true">
+							<g>{extensionTraces.map((d) => <path d={d} />)}</g>
+							<g class="traces-picked">{extensionTraces.map((d) => <path d={d} />)}</g>
+						</svg>
+						<div class="points" role="radiogroup" aria-label="What a plugin can add">
+							{extensionPoints.map(({ label, icon }, index) => (
+								<label class="point">
+									<input type="radio" name={`${key}-point`} checked={index === 0} />
+									<span class="point-key"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={icon} /></span>
+									<span class="point-name">{label}</span>
+								</label>
+							))}
 						</div>
 					</div>
 				</div>
@@ -615,45 +506,48 @@ const schemaFields = [
 						or filesystem, and get only the capabilities they declare and you approve.
 					</p>
 				</div>
-				<div
-					class="cap-visual visual-secure"
-					role="img"
-					aria-label="The admin's Plugin Permissions dialog: Slack Notify asks to read your content and make network requests to hooks.slack.com, with Cancel and Accept & Install buttons. Beside it, the plugin's isolate has no access to environment variables, the filesystem, other plugins' storage, or undeclared hosts."
-				>
-					<div class="ui consent">
-						<div class="consent-head">
-							<p class="consent-title">Plugin Permissions</p>
-							<p class="consent-sub">Slack Notify requires the following permissions:</p>
+				<div class="cap-visual visual-secure" data-secure>
+					<div class="secure">
+						<div class="install">
+							<div class="ui consent" role="group" aria-label="Installing a plugin">
+								<div class="consent-head">
+									<p class="consent-title">Plugin Permissions</p>
+									<p class="consent-sub">Checkout requires the following permissions:</p>
+								</div>
+								<ul class="consent-list">
+									{consentCapabilities.map(({ label, icon, host }) => (
+										<li>
+											<span class="consent-icon"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={icon} /></span>
+											<span>{label}{host && <code>{host}</code>}</span>
+										</li>
+									))}
+								</ul>
+								<div class="consent-foot">
+									<button type="button" class="ui-btn" disabled data-cancel>Cancel</button>
+									<button type="button" class="ui-btn ui-btn--primary" disabled data-accept>Accept &amp; Install</button>
+								</div>
+							</div>
+							<p class="installed"><svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.checkCircle} />Installed</p>
 						</div>
-						<div class="consent-body">
-							{consentCapabilities.map((label) => (
-								<p class="consent-cap">
-									<svg class="ph" viewBox="0 0 256 256" set:html={ph.shieldCheck} />
-									<span>{label}</span>
+						<div class="sandbox">
+							<svg class="sandbox-trace" viewBox="0 0 110 36" aria-hidden="true">
+								<path d="M0 .5H87.5l22 22V36" />
+								<path class="trace-live" d="M0 .5H87.5l22 22V36" pathLength="1" />
+								<circle class="trace-node" cx="32" cy=".5" r="2.5" />
+							</svg>
+							<div class="ui isolate">
+								<p class="isolate-bar">
+									<svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.cube} />
+									<code>checkout</code>
+									<span>Isolate</span>
 								</p>
-							))}
-						</div>
-						<div class="consent-foot">
-							<span class="ui-btn ui-btn--ghost">Cancel</span>
-							<span class="ui-btn ui-btn--primary">Accept &amp; Install</span>
-						</div>
-					</div>
-					<div class="ui isolate">
-						<div class="ui-bar">
-							<svg class="ph" viewBox="0 0 256 256" set:html={ph.cube} />
-							<span class="ui-file">slack-notify</span>
-							<span class="isolate-tag">Isolate</span>
-						</div>
-						<div class="isolate-body">
-							<p class="isolate-label">No access</p>
-							<ul class="isolate-list">
-								{isolateDenied.map((row) => (
-									<li>
-										<svg class="ph" viewBox="0 0 256 256" set:html={row.icon} />
-										{row.label}
-									</li>
-								))}
-							</ul>
+								<p class="isolate-label">No access</p>
+								<ul>
+									{outOfReach.map((label) => (
+										<li><svg class="ph" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.lockSimple} />{label}</li>
+									))}
+								</ul>
+							</div>
 						</div>
 					</div>
 				</div>
@@ -662,38 +556,246 @@ const schemaFields = [
 	</div>
 </section>
 
+<script>
+	// The agent's steps shimmer once, the first time they scroll into view. Without
+	// JavaScript, or with reduced motion, they are already done.
+	const observer = new IntersectionObserver(
+		(entries) => {
+			for (const { target, isIntersecting, intersectionRatio } of entries) {
+				const agent = target as HTMLElement;
+				if (!isIntersecting) agent.dataset.run = "waiting";
+				if (agent.dataset.run !== "waiting" || intersectionRatio < 0.4) continue;
+				agent.dataset.run = "playing";
+				observer.unobserve(agent);
+			}
+		},
+		{ threshold: [0, 0.4] },
+	);
+
+	document.querySelectorAll<HTMLElement>("[data-agent]").forEach((agent) => {
+		agent.querySelector(".session-result")?.addEventListener("animationend", () => delete agent.dataset.run);
+		observer.observe(agent);
+	});
+
+	const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+	// The light behind the cards follows the pointer, also when the page scrolls under it.
+	document.querySelectorAll<HTMLElement>("[data-shine]").forEach((shine) => {
+		let pointer: PointerEvent | undefined;
+		const follow = () => {
+			if (!pointer) return;
+			const { left, top } = shine.getBoundingClientRect();
+			shine.style.setProperty("--x", `${pointer.clientX - left}px`);
+			shine.style.setProperty("--y", `${pointer.clientY - top}px`);
+		};
+		shine.parentElement?.addEventListener("pointermove", (event) => {
+			pointer = event;
+			follow();
+		});
+		shine.parentElement?.addEventListener("pointerleave", () => (pointer = undefined));
+		window.addEventListener("scroll", follow, { passive: true });
+	});
+
+	function swapText(element: HTMLElement, text: string) {
+		if (element.textContent === text) return;
+		element.textContent = text;
+		if (calm.matches) return;
+		element.animate(
+			[
+				{ opacity: 0, transform: "translateY(4px)" },
+				{ opacity: 1, transform: "none" },
+			],
+			{ duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+		);
+	}
+
+	/** Lets visitors edit the draft's title. Browsers without plain-text editing leave it as it is. */
+	function makeEditable(title: HTMLElement, onInput: (text: string) => void) {
+		title.setAttribute("contenteditable", "plaintext-only");
+		if (!title.isContentEditable) return;
+		title.setAttribute("role", "textbox");
+		title.setAttribute("aria-label", "Post title");
+		title.spellcheck = false;
+		title.addEventListener("beforeinput", (event) => {
+			const adds = event.inputType.startsWith("insert");
+			const selected = window.getSelection()?.toString().length ?? 0;
+			const added = (event.data ?? event.dataTransfer?.getData("text/plain") ?? "").length;
+			const length = (title.textContent ?? "").length - selected + added;
+			if (/Paragraph|LineBreak/.test(event.inputType) || (adds && length > 36)) event.preventDefault();
+		});
+		title.addEventListener("input", () => onInput(title.textContent ?? ""));
+		// Clicking anywhere in the field starts editing, not only on the words.
+		title.parentElement?.addEventListener("click", ({ target }) => {
+			if (target === title) return;
+			title.focus();
+			window.getSelection()?.selectAllChildren(title);
+			window.getSelection()?.collapseToEnd();
+		});
+	}
+
+	// The draft works: its title can be edited and its selected words formatted,
+	// and the page next to it follows. Nothing is saved.
+	document.querySelectorAll<HTMLElement>(".steps").forEach((steps) => {
+		const draft = steps.querySelector<HTMLElement>("[data-draft-title]");
+		const page = steps.querySelector<HTMLElement>("[data-page-title]");
+		const marked = steps.querySelectorAll<HTMLElement>("[data-marked]");
+		if (!draft || !page) return;
+
+		makeEditable(draft, (title) => (page.textContent = title));
+
+		const bar = steps.querySelector<HTMLElement>("[data-format-bar]");
+		if (bar) bar.hidden = false;
+		bar?.querySelectorAll<HTMLButtonElement>("[data-format]").forEach((button) => {
+			button.addEventListener("click", () => {
+				const on = button.getAttribute("aria-pressed") !== "true";
+				button.setAttribute("aria-pressed", String(on));
+				marked.forEach((words) => words.classList.toggle(button.dataset.format!, on));
+			});
+		});
+	});
+
+	// The publish panel works too: pick another day, or restore yesterday's revision.
+	document.querySelectorAll<HTMLElement>("[data-editorial]").forEach((editorial) => {
+		const days = editorial.querySelectorAll<HTMLInputElement>("[data-day]");
+		const labels = editorial.querySelectorAll<HTMLElement>("[data-schedule-day]");
+		const draft = editorial.querySelector<HTMLElement>("[data-draft-label]");
+		const restore = editorial.querySelector<HTMLButtonElement>("[data-restore]");
+
+		days.forEach((day) => {
+			day.disabled = false;
+			day.addEventListener("change", () => labels.forEach((label) => swapText(label, `Jun ${day.value}`)));
+		});
+
+		if (!draft || !restore) return;
+		restore.hidden = false;
+		restore.addEventListener("click", () => swapText(draft, "Revision restored"));
+	});
+
+	// The dialog's buttons work: canceling takes the plugin and its isolate away, and
+	// accepting installs it again.
+	document.querySelectorAll<HTMLElement>("[data-secure]").forEach((secure) => {
+		const cancel = secure.querySelector<HTMLButtonElement>("[data-cancel]");
+		const accept = secure.querySelector<HTMLButtonElement>("[data-accept]");
+		if (!cancel || !accept) return;
+
+		cancel.disabled = accept.disabled = false;
+		cancel.addEventListener("click", () => secure.classList.add("is-canceled"));
+		accept.addEventListener("click", () => {
+			// Already installed? Start over, so the button always answers.
+			secure.classList.add("is-canceled");
+			for (const part of secure.querySelectorAll(".installed, .sandbox")) {
+				part.getAnimations({ subtree: true }).forEach((change) => change.finish());
+			}
+			secure.classList.remove("is-canceled");
+		});
+	});
+</script>
+
 <style>
 	.capabilities {
-		--cap-muted: color-mix(in srgb, var(--color-text) 64%, transparent);
+		--cap-muted: color-mix(in srgb, var(--color-text) 68%, transparent);
 		--cap-subtle: color-mix(in srgb, var(--color-text) 52%, transparent);
 		--cap-line: color-mix(in srgb, var(--color-text) 9%, transparent);
 		--cap-skeleton: color-mix(in srgb, var(--color-text) 8%, transparent);
-		--cap-dot: color-mix(in srgb, var(--color-text) 13%, transparent);
 		--cap-card-border: var(--color-border);
-		--cap-card-ring: var(--border-faint);
+		/* Clear, like glass: light behind a card or a window comes through its rim. */
+		--cap-card-ring: color-mix(in srgb, var(--color-text) 8%, transparent);
+		/* A card is lit from above: bright behind its copy, a step down where its picture stands. */
+		--cap-card-bg: linear-gradient(
+			var(--color-surface) 35%,
+			color-mix(in srgb, var(--color-text) 4%, var(--color-surface))
+		);
+		--cap-shine: 0.5;
 		--cap-ui-bg: var(--color-surface);
-		--cap-ui-sunken: color-mix(in srgb, var(--color-bg) 70%, var(--color-surface));
+		--cap-ui-sheen: none;
+		--cap-ui-gloss: transparent;
 		--cap-ui-tint: color-mix(in srgb, var(--color-text) 5%, transparent);
 		--cap-ui-border: color-mix(in srgb, var(--color-text) 10%, transparent);
 		--cap-ui-shadow:
-			0 1px 2px rgba(0, 0, 0, 0.04),
-			0 10px 24px -14px rgba(0, 0, 0, 0.18);
+			0 1px 1px rgb(0 0 0 / 0.04),
+			0 6px 10px -4px rgb(0 0 0 / 0.06),
+			0 28px 40px -20px rgb(0 0 0 / 0.18);
+		/* The light in the pictures: orange, golden where it fades. */
+		--cap-glow: #ffab5e;
+		--cap-light: radial-gradient(closest-side, var(--color-primary), var(--cap-glow));
+		--cap-lit:
+			0 0 0 4px var(--heat-12),
+			0 0 16px var(--heat-20),
+			0 0 44px 4px color-mix(in srgb, var(--cap-glow) 20%, transparent);
+		--cap-falloff: radial-gradient(
+			closest-side,
+			#000,
+			rgb(0 0 0 / 0.74) 20%,
+			rgb(0 0 0 / 0.42) 40%,
+			rgb(0 0 0 / 0.18) 60%,
+			rgb(0 0 0 / 0.05) 80%,
+			transparent
+		);
+		--cap-cta: linear-gradient(var(--color-primary), color-mix(in srgb, var(--color-primary) 92%, #000));
+		--cap-cta-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 0.22),
+			0 4px 10px -3px var(--heat-40);
+		--cap-trace: color-mix(in srgb, var(--color-text) 22%, var(--color-surface));
+		--cap-dot: color-mix(in srgb, var(--color-text) 13%, transparent);
+		--cap-code-bg: linear-gradient(#212121, #141414);
 		--cap-success: #1f9d55;
 		/* Brand orange darkened for small text on light surfaces (4.5:1). */
 		--cap-accent-text: color-mix(in srgb, var(--color-primary) 72%, #000);
 
+		position: relative;
+		isolation: isolate;
 		padding: var(--spacing-4xl) 0 var(--spacing-2xl);
 		background: color-mix(in srgb, var(--color-bg) 50%, var(--color-surface));
+	}
+
+	/* Right under the hero, its orange panel's light falls onto this section. Only
+	   scripts and styles may sit between the two. */
+	:global(.hero ~ .capabilities:not(.hero ~ :not(script, style, link) ~ .capabilities))::before {
+		--fade: linear-gradient(
+			#000,
+			rgb(0 0 0 / 0.55) 20%,
+			rgb(0 0 0 / 0.24) 45%,
+			rgb(0 0 0 / 0.07) 72%,
+			transparent
+		);
+		--sides: linear-gradient(
+			90deg,
+			transparent 2%,
+			rgb(0 0 0 / 0.5) 12%,
+			#000 26% 74%,
+			rgb(0 0 0 / 0.5) 88%,
+			transparent 98%
+		);
+		position: absolute;
+		z-index: -1;
+		inset: 0 max(var(--spacing-md), 50% - 36rem) auto;
+		height: 12rem;
+		background: linear-gradient(var(--color-primary), var(--cap-glow));
+		-webkit-mask-image: var(--fade), var(--sides);
+		mask-image: var(--fade), var(--sides);
+		-webkit-mask-composite: source-in;
+		mask-composite: intersect;
+		opacity: 0.14;
+		content: "";
+		pointer-events: none;
 	}
 
 	:global(:root.dark) .capabilities {
 		--cap-card-border: color-mix(in srgb, var(--color-bg) 90%, var(--color-text));
 		--cap-card-ring: color-mix(in srgb, var(--color-text) 5%, transparent);
+		--cap-card-bg: linear-gradient(
+			color-mix(in srgb, var(--color-text) 2%, var(--color-surface)),
+			color-mix(in srgb, var(--color-bg) 60%, var(--color-surface))
+		);
 		--cap-ui-bg: var(--color-surface-raised);
-		--cap-ui-sunken: color-mix(in srgb, var(--color-bg) 55%, var(--color-surface));
+		--cap-ui-sheen: linear-gradient(rgb(255 255 255 / 0.03), transparent);
+		--cap-ui-gloss: rgb(255 255 255 / 0.07);
+		--cap-shine: 0.75;
+		--cap-code-bg: linear-gradient(#222, #171717);
 		--cap-ui-shadow:
-			0 1px 2px rgba(0, 0, 0, 0.3),
-			0 14px 28px -14px rgba(0, 0, 0, 0.7);
+			0 1px 1px rgb(0 0 0 / 0.3),
+			0 6px 10px -4px rgb(0 0 0 / 0.3),
+			0 28px 40px -20px rgb(0 0 0 / 0.8);
 		--cap-success: #4ade80;
 		--cap-accent-text: var(--color-primary);
 	}
@@ -702,11 +804,19 @@ const schemaFields = [
 		:global(:root:not(.light)) .capabilities {
 			--cap-card-border: color-mix(in srgb, var(--color-bg) 90%, var(--color-text));
 			--cap-card-ring: color-mix(in srgb, var(--color-text) 5%, transparent);
+			--cap-card-bg: linear-gradient(
+				color-mix(in srgb, var(--color-text) 2%, var(--color-surface)),
+				color-mix(in srgb, var(--color-bg) 60%, var(--color-surface))
+			);
 			--cap-ui-bg: var(--color-surface-raised);
-			--cap-ui-sunken: color-mix(in srgb, var(--color-bg) 55%, var(--color-surface));
+			--cap-ui-sheen: linear-gradient(rgb(255 255 255 / 0.03), transparent);
+			--cap-ui-gloss: rgb(255 255 255 / 0.07);
+			--cap-shine: 0.75;
+			--cap-code-bg: linear-gradient(#222, #171717);
 			--cap-ui-shadow:
-				0 1px 2px rgba(0, 0, 0, 0.3),
-				0 14px 28px -14px rgba(0, 0, 0, 0.7);
+				0 1px 1px rgb(0 0 0 / 0.3),
+				0 6px 10px -4px rgb(0 0 0 / 0.3),
+				0 28px 40px -20px rgb(0 0 0 / 0.8);
 			--cap-success: #4ade80;
 			--cap-accent-text: var(--color-primary);
 		}
@@ -761,15 +871,49 @@ const schemaFields = [
 		font-size: var(--font-size-base);
 		line-height: 1.6;
 		overflow-wrap: break-word;
-		text-wrap: pretty;
+		text-wrap: balance;
 	}
 
 	/* ---------- Grid + cards ---------- */
 
 	.cap-grid {
+		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--spacing-md);
+	}
+
+	/* A light behind the cards that follows the pointer and comes through their glass
+	   rims. It stays out of sight until the script has placed it. */
+	.cap-shine {
+		position: absolute;
+		z-index: -1;
+		inset: -5px;
+		display: none;
+		overflow: hidden;
+		border-radius: 23px;
+		opacity: 0;
+		transition: opacity 400ms ease-out;
+	}
+
+	.cap-shine::before {
+		top: -16rem;
+		left: -16rem;
+		width: 32rem;
+		height: 32rem;
+		opacity: var(--cap-shine);
+		translate: var(--x, -32rem) var(--y, 0);
+		will-change: translate;
+	}
+
+	.cap-grid:hover > .cap-shine {
+		opacity: 1;
+	}
+
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.cap-shine {
+			display: block;
+		}
 	}
 
 	.cap-card {
@@ -778,12 +922,107 @@ const schemaFields = [
 		min-width: 0;
 		flex-direction: column;
 		overflow: hidden;
-		background: var(--color-surface);
+		background: var(--cap-card-bg);
 		border: 1px solid var(--cap-card-border);
 		border-radius: 18px;
 		box-shadow:
 			0 0 0 4px var(--cap-card-ring),
 			var(--shadow-sm);
+	}
+
+	/* A window's light, where its story comes in. It shines from behind, through a mask
+	   that falls off like a blur without the cost of one, and it runs along the
+	   window's glass rim. */
+	.cap-shine::before,
+	.import::before,
+	.skin--page::before,
+	.sandbox::after {
+		position: absolute;
+		z-index: -1;
+		background: var(--cap-light);
+		-webkit-mask-image: var(--cap-falloff);
+		mask-image: var(--cap-falloff);
+		content: "";
+		pointer-events: none;
+	}
+
+	.import::before,
+	.skin--page::before,
+	.sandbox::after {
+		inset-block-start: -4.5rem;
+		inset-inline-start: calc(var(--entry) - var(--reach));
+		width: calc(2 * var(--reach));
+		height: 9rem;
+		opacity: calc(0.22 * var(--lit, 1));
+	}
+
+	.import::after,
+	.skin--page::after,
+	.isolate::after {
+		position: absolute;
+		inset: -5px;
+		padding: 5px;
+		background: radial-gradient(12rem at var(--entry) 0, var(--color-primary), transparent);
+		border-radius: 20px;
+		-webkit-mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		-webkit-mask-composite: xor;
+		mask-composite: exclude;
+		opacity: calc(0.45 * var(--lit, 1));
+		content: "";
+		pointer-events: none;
+	}
+
+	:global([dir="rtl"]) :is(.import, .isolate)::after {
+		scale: -1 1;
+	}
+
+	:global([dir="rtl"]) .session-result {
+		--start: 100%;
+	}
+
+	/* It's brighter under the pointer. */
+	@media (hover: hover) {
+		.cap-card:hover {
+			--lit: 1.5;
+		}
+
+		.import::before,
+		.import::after,
+		.skin--page::before,
+		.skin--page::after,
+		.isolate::after {
+			transition: opacity 400ms ease-out;
+		}
+	}
+
+	.steps-stage,
+	.cap-visual {
+		isolation: isolate;
+	}
+
+	/* These pictures stack where they're narrow for their text: on a phone, but also in
+	   a desktop column when the reader's text is larger. */
+	.cap-card--anchor,
+	.cap-card--editorial,
+	.cap-card--agents,
+	.visual-secure {
+		container-type: inline-size;
+	}
+
+	/* The draft and the client in use: a lit rim all around. Forced colors drop it and
+	   show the outline. */
+	.history-item.is-current,
+	.client.is-active {
+		background: var(--cap-ui-bg);
+		box-shadow:
+			0 0 0 1px var(--heat-40),
+			var(--cap-lit);
+		outline: 1px solid transparent;
 	}
 
 	.cap-copy {
@@ -811,7 +1050,6 @@ const schemaFields = [
 		text-wrap: pretty;
 	}
 
-	/* Illustration stage: dotted texture that fades out toward the edges. */
 	.cap-visual {
 		position: relative;
 		display: flex;
@@ -822,28 +1060,34 @@ const schemaFields = [
 		padding: var(--spacing-xl);
 	}
 
-	.cap-visual::before,
-	.flow::before {
-		position: absolute;
-		inset: 0;
-		background-image: radial-gradient(var(--cap-dot) 1px, transparent 1.2px);
-		background-size: 14px 14px;
-		-webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 55%, #000 20%, transparent 75%);
-		mask-image: radial-gradient(ellipse 70% 70% at 50% 55%, #000 20%, transparent 75%);
-		pointer-events: none;
-		content: "";
-	}
-
 	/* ---------- Shared product-UI primitives ---------- */
 
+	/* A window: the card's double border again, one size down. */
 	.ui {
 		position: relative;
-		background: var(--cap-ui-bg);
+		background: var(--cap-ui-sheen) border-box var(--cap-ui-bg);
 		border: 1px solid var(--cap-ui-border);
-		border-radius: 12px;
-		box-shadow: var(--cap-ui-shadow);
-		font-size: 0.75rem;
+		border-radius: 16px;
+		box-shadow:
+			inset 0 1px 0 var(--cap-ui-gloss),
+			0 0 0 4px var(--cap-card-ring),
+			var(--cap-ui-shadow);
+		font-size: 0.8125rem;
 		line-height: 1.35;
+	}
+
+	/* Frosted glass: what it covers shows through, out of focus. */
+	.ui--popover {
+		background: color-mix(in srgb, var(--cap-ui-bg) 78%, transparent);
+		border-radius: 14px;
+		box-shadow:
+			inset 0 1px 0 var(--cap-ui-gloss),
+			0 0 0 1px var(--cap-line),
+			0 2px 4px rgb(0 0 0 / 0.05),
+			0 12px 20px -8px rgb(0 0 0 / 0.12),
+			0 32px 48px -20px rgb(0 0 0 / 0.3);
+		-webkit-backdrop-filter: blur(14px) saturate(1.5);
+		backdrop-filter: blur(14px) saturate(1.5);
 	}
 
 	.ui p {
@@ -852,27 +1096,7 @@ const schemaFields = [
 
 	.ui svg {
 		flex: 0 0 auto;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.75;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.ui-bar {
-		display: flex;
-		min-height: 2.125rem;
-		align-items: center;
-		gap: 0.375rem;
-		padding: 0 0.75rem;
-		border-bottom: 1px solid var(--cap-line);
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-		white-space: nowrap;
-	}
-
-	.ui-sep {
-		opacity: 0.6;
+		fill: currentColor;
 	}
 
 	.ui-strong {
@@ -880,78 +1104,33 @@ const schemaFields = [
 		font-weight: 600;
 	}
 
-	.ui-file {
-		color: var(--color-text);
-		font-family: var(--font-mono);
-		font-size: 0.6875rem;
-	}
-
-	.ui-pill {
-		display: inline-flex;
-		align-items: center;
-		margin-inline-start: auto;
-		padding: 0.125rem 0.4375rem;
-		color: var(--cap-muted);
-		font-size: 0.625rem;
-		font-weight: 600;
-		line-height: 1.4;
-		background: var(--cap-skeleton);
-		border-radius: var(--radius-full);
-	}
-
 	.ui-btn {
 		display: inline-flex;
+		height: 2rem;
 		align-items: center;
-		gap: 0.3125rem;
-		padding: 0.3125rem 0.625rem;
-		color: var(--color-text);
-		font-size: 0.6875rem;
+		padding-inline: 0.75rem;
+		font-size: 0.75rem;
 		font-weight: 500;
 		line-height: 1.3;
 		white-space: nowrap;
-		background: var(--cap-skeleton);
-		border-radius: 7px;
-	}
-
-	.ui-btn svg {
-		width: 0.8125rem;
-		height: 0.8125rem;
+		border-radius: 9px;
 	}
 
 	.ui-btn--primary {
 		color: #fff;
-		background: var(--color-primary);
+		background: var(--cap-cta);
+		box-shadow: var(--cap-cta-shadow);
 	}
 
-	.sk {
-		display: block;
-		height: 0.375rem;
-		margin-top: 0.4375rem;
-		background: var(--cap-skeleton);
-		border-radius: var(--radius-full);
+	/* Code reads from left to right in every language. */
+	.skin--types,
+	.plugin-code,
+	.step code {
+		direction: ltr;
+		unicode-bidi: isolate;
 	}
 
-	.sk--100 { width: 100%; }
-	.sk--90 { width: 90%; }
-	.sk--72 { width: 72%; }
-
-	.editor-caret {
-		display: inline-block;
-		width: 1.5px;
-		height: 0.9em;
-		margin-inline-start: 1px;
-		vertical-align: -0.1em;
-		background: var(--color-primary);
-		animation: cap-caret 1.1s steps(1) infinite;
-	}
-
-	@keyframes cap-caret {
-		50% {
-			opacity: 0;
-		}
-	}
-
-	/* ---------- Anchor: model → edit → type → render ---------- */
+	/* ---------- Anchor ---------- */
 
 	.cap-card--anchor .cap-copy--anchor {
 		gap: var(--spacing-md);
@@ -965,713 +1144,800 @@ const schemaFields = [
 		letter-spacing: -0.035em;
 	}
 
-	.flow {
-		--flow-gap: 1.75rem;
-		--flow-panel-h: 13.5rem;
-		position: relative;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--flow-gap);
-		margin: 0;
-		padding: var(--spacing-xl);
-		list-style: none;
-	}
-
-	.flow-step {
-		position: relative;
-		z-index: 1;
-		display: flex;
-		min-width: 0;
-		flex-direction: column;
-		gap: 0.875rem;
-	}
-
-	/* Connectors: a neutral hairline with a chevron node between steps. */
-	.flow-step:not(:last-child)::after {
-		position: absolute;
-		inset-block-start: 100%;
-		inset-inline-start: 1.25rem;
-		width: 1px;
-		height: var(--flow-gap);
-		background: var(--cap-ui-border);
-		pointer-events: none;
-		content: "";
-	}
-
-	.flow-link {
-		position: absolute;
-		z-index: 1;
-		inset-block-start: calc(100% + var(--flow-gap) / 2 - 0.5625rem);
-		inset-inline-start: calc(1.25rem - 0.5625rem);
-		display: grid;
-		width: 1.125rem;
-		height: 1.125rem;
-		place-items: center;
-		color: var(--cap-subtle);
-		background: var(--color-surface);
-		border: 1px solid var(--cap-ui-border);
-		border-radius: 50%;
-	}
-
-	.flow-link svg {
-		width: 0.625rem;
-		height: 0.625rem;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2.25;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-		transform: rotate(90deg);
-	}
-
-	.flow-panel {
-		display: flex;
-		height: var(--flow-panel-h);
-		flex-direction: column;
-		overflow: hidden;
-	}
-
-	.flow-caption {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		column-gap: 0.5rem;
-		row-gap: 0.125rem;
-		font-size: var(--font-size-sm);
-		line-height: 1.45;
-	}
-
-	.flow-caption strong {
-		font-weight: 600;
-	}
-
-	.flow-caption span:last-child {
-		flex-basis: 100%;
-		color: var(--cap-muted);
-		font-size: 0.8125rem;
-		text-wrap: pretty;
-	}
-
-	.flow-caption code {
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-	}
-
-	.flow-num {
-		color: var(--cap-accent-text);
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		font-weight: 600;
-	}
-
-	/* Status pills share one shape; the dot carries the state colour. */
-	.ui-pill-dot {
-		width: 0.375rem;
-		height: 0.375rem;
-		margin-inline-end: 0.3125rem;
-		border-radius: 50%;
-	}
-
-	.ui-pill-dot--draft {
-		background: var(--color-warning);
-	}
-
-	.ui-pill-dot--accent {
-		background: var(--color-primary);
-	}
-
-	/* The Content field, traced through every step with one quiet marker. */
-	.thread {
-		background: var(--heat-8);
-		border-start-start-radius: 2px;
-		border-start-end-radius: 6px;
-		border-end-end-radius: 6px;
-		border-end-start-radius: 2px;
-		box-shadow: inset 2px 0 0 var(--color-primary);
-	}
-
-	:global([dir="rtl"]) .thread {
-		box-shadow: inset -2px 0 0 var(--color-primary);
-	}
-
-	/* Step 1: schema, modelled on the admin's field list */
-	.schema {
-		display: flex;
-		flex: 1 1 auto;
-		flex-direction: column;
-		gap: 0.125rem;
-		padding: 0.5rem;
-	}
-
-	.schema-row,
-	.schema-add {
-		display: flex;
-		min-width: 0;
-		align-items: center;
-		gap: 0.375rem;
-		padding-block: 0.3125rem;
-		padding-inline: 0.375rem 0.5rem;
+	/* The mark stays with its name when the title wraps. It's as tall as the capitals,
+	   with its flame below the line, and stands further from "The" than from its name. */
+	.astro-name {
 		white-space: nowrap;
 	}
 
-	.schema-grip {
-		width: 0.75rem;
-		height: 0.75rem;
-		color: var(--cap-subtle);
-		stroke-width: 2.5 !important;
-		opacity: 0.7;
-	}
-
-	.schema-main {
-		display: grid;
-		min-width: 0;
-		gap: 0.1875rem;
-	}
-
-	.schema-head,
-	.schema-meta {
-		display: flex;
-		min-width: 0;
-		align-items: center;
-		gap: 0.375rem;
-	}
-
-	.schema-name {
-		font-weight: 500;
-	}
-
-	.schema-meta {
-		gap: 0.25rem;
-		color: var(--cap-subtle);
-		font-size: 0.625rem;
-	}
-
-	.schema-meta > span:first-child {
-		margin-inline-end: 0.125rem;
-	}
-
-	.schema-flag {
-		padding: 0 0.3125rem;
-		color: var(--cap-muted);
-		font-weight: 500;
-		line-height: 1.5;
-		background: var(--cap-ui-tint);
-		border-radius: var(--radius-full);
-	}
-
-	.schema-slug {
-		padding: 0.0625rem 0.3125rem;
-		color: var(--cap-muted);
-		font-family: var(--font-mono);
-		font-size: 0.625rem;
-		background: var(--cap-ui-tint);
-		border-radius: 4px;
-	}
-
-	.schema-add {
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-	}
-
-	.schema-add svg {
-		width: 0.75rem;
-		height: 0.75rem;
-	}
-
-	/* Step 2: editor */
-	.edit {
-		display: flex;
-		flex: 1 1 auto;
-		min-height: 0;
-		flex-direction: column;
-		padding: 0.5rem 0.75rem;
-	}
-
-	.edit-label {
-		margin-bottom: 0.25rem !important;
-		color: var(--cap-subtle);
-		font-size: 0.625rem;
-		font-weight: 500;
-	}
-
-	.edit-input {
-		margin-bottom: 0.5rem !important;
-		padding: 0.25rem 0.5rem;
-		font-weight: 600;
-		border: 1px solid var(--cap-ui-border);
-		border-radius: 6px;
-	}
-
-	.edit-rich {
-		flex: 1 1 auto;
-		min-height: 0;
-		overflow: hidden;
-		border: 1px solid var(--cap-ui-border);
-		border-radius: 6px;
-	}
-
-	.edit-toolbar {
-		display: flex;
-		align-items: center;
-		gap: 0.125rem;
-		padding: 0.1875rem 0.25rem;
-		color: var(--cap-subtle);
-		border-bottom: 1px solid var(--cap-line);
-	}
-
-	.edit-toolbar > span:not(.edit-toolbar-sep) {
-		display: grid;
-		width: 1.125rem;
-		height: 1.125rem;
-		place-items: center;
-		border-radius: 4px;
-	}
-
-	.edit-toolbar svg {
-		width: 0.75rem;
-		height: 0.75rem;
-	}
-
-	.edit-toolbar .is-on {
-		color: var(--color-text);
-		background: var(--cap-ui-tint);
-	}
-
-	.edit-toolbar-sep {
-		width: 1px;
-		height: 0.75rem;
-		margin-inline: 0.1875rem;
-		background: var(--cap-line);
-	}
-
-	.edit-body {
-		padding: 0.375rem 0.625rem;
-		font-size: 0.6875rem;
-		border-radius: 0;
-	}
-
-	.edit-body strong,
-	.site-body strong {
-		font-weight: 600;
-	}
-
-	.ui-foot {
-		display: flex;
-		align-items: center;
-		justify-content: flex-end;
-		padding: 0.4375rem 0.75rem;
-		border-top: 1px solid var(--cap-line);
-	}
-
-	/* Step 3: generated types */
-	/* Type and render panels are windows onto longer content: fade the cut. */
-	.code,
-	.site {
-		flex: 1 1 auto;
-		min-height: 0;
-		overflow: hidden;
-		-webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
-		mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
-	}
-
-	.code {
-		padding: 0.5rem 0;
-		color: var(--color-text);
-		font-family: var(--font-mono);
-		font-size: 0.65625rem;
-		line-height: 1.75;
-		white-space: pre;
-	}
-
-	.code-line {
-		display: flex;
-		padding-inline-end: 0.5rem;
-	}
-
-	.code-line.thread {
-		border-radius: 0;
-	}
-
-	.code-n {
-		flex: 0 0 1.75rem;
-		padding-inline-end: 0.625rem;
-		color: var(--cap-subtle);
-		text-align: end;
-		opacity: 0.7;
-		user-select: none;
-	}
-
-	.code code {
-		font: inherit;
-	}
-
-	.code :global(.tok-c) {
-		color: var(--cap-subtle);
-	}
-
-	.code :global(.tok-k) {
-		color: var(--cap-muted);
-	}
-
-	.code :global(.tok-t) {
-		font-weight: 600;
-	}
-
-	.code :global(.tok-p) {
-		color: var(--cap-muted);
-	}
-
-	/* Step 4: rendered page */
-	.ui-url {
-		display: flex;
-		min-width: 0;
-		flex: 1 1 auto;
-		align-items: center;
-		gap: 0.3125rem;
-		padding: 0.1875rem 0.5rem;
-		background: var(--cap-ui-tint);
-		border-radius: var(--radius-full);
-	}
-
-	.ui-url svg {
-		width: 0.625rem;
-		height: 0.625rem;
-	}
-
-	.ui-url-text {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.ui-url-host {
-		color: var(--color-text);
-	}
-
-	.site {
-		padding: 0.75rem 0.875rem 0;
-	}
-
-	.site-meta {
-		color: var(--cap-subtle);
-		font-size: 0.625rem;
-		font-weight: 500;
-	}
-
-	.site-title {
-		margin-top: 0.25rem !important;
-		font-size: 1rem;
-		font-weight: 700;
-		line-height: 1.2;
-		letter-spacing: -0.025em;
-	}
-
-	.site-excerpt {
-		margin-top: 0.3125rem !important;
-		color: var(--cap-muted);
-		font-size: 0.6875rem;
-		line-height: 1.45;
-		text-wrap: pretty;
-	}
-
-	.site-body {
-		margin-top: 0.625rem;
-		padding: 0.3125rem 0.5rem 0.4375rem;
-		font-size: 0.6875rem;
-	}
-
-	.site-body .sk:first-of-type {
-		margin-top: 0.5rem;
-	}
-
-	.site-body + .sk {
-		margin-top: 0.75rem;
-	}
-
-	/* ---------- Familiar admin ---------- */
-
-	/* The sidebar runs off the bottom of the card and fades out. */
-	.visual-familiar {
-		align-items: flex-start;
-		height: 17.5rem;
-		min-height: 0;
-		flex: 0 0 auto;
-		margin-top: auto;
-		overflow: hidden;
-		padding-bottom: 0;
-	}
-
-	/* Stretched to the stage's visible height, so the fade lands on screen.
-	   A fixed-length fade keeps the items above the card's edge crisp. */
-	.admin-nav {
-		width: 11.5rem;
-		flex-shrink: 0;
-		align-self: stretch;
-		overflow: hidden;
-		border-bottom: 0;
-		border-radius: 12px 12px 0 0;
-		-webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
-		mask-image: linear-gradient(to bottom, #000 calc(100% - 2.5rem), transparent);
-	}
-
-	.admin-brand {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.75rem 1rem;
-		font-size: 0.8125rem;
-		font-weight: 600;
-		border-bottom: 1px solid var(--cap-line);
-	}
-
-	.admin-brand .admin-logo {
-		width: 1rem;
-		height: 1rem;
-		stroke: none;
-	}
-
-	.admin-group {
-		margin: 0.625rem 0.5rem 0.25rem !important;
-		padding: 0 0.5rem 0.3125rem;
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-		font-weight: 500;
-		border-bottom: 1px solid var(--cap-line);
-	}
-
-	.admin-item {
-		display: flex;
-		align-items: center;
-		gap: 0.625rem;
-		margin-inline: 0.5rem;
-		padding: 0.3125rem 0.5rem;
-		font-weight: 500;
-		border-radius: 7px;
-	}
-
-	.admin-item svg {
-		width: 0.875rem;
-		height: 0.875rem;
-		opacity: 0.45;
-	}
-
-	.admin-item.is-active {
-		background: var(--cap-ui-tint);
-	}
-
-	/* Phosphor glyphs are filled shapes, not strokes. */
-	.ui svg.ph,
-	.ui-btn svg.ph {
+	.astro-name svg {
+		display: inline-block;
+		width: 0.86em;
+		height: 0.86em;
+		margin-inline: 0.16em 0.2em;
+		vertical-align: -0.15em;
 		fill: currentColor;
-		stroke: none;
 	}
 
-	.ui-pill-dot--success {
-		background: var(--cap-success);
+	/* The same post in four skins: blueprint, draft, types, page. The first two
+	   are forms and share their rows; code and page keep a rhythm of their own. */
+	.steps-stage {
+		padding: var(--spacing-xl);
 	}
 
-	.import-card {
-		width: 14.5rem;
-		margin-top: 3.25rem;
-		margin-inline-start: -2.5rem;
-		overflow: hidden;
-	}
-
-	.import-file {
-		display: flex;
-		align-items: center;
-		gap: 0.375rem;
-		margin: 0.625rem 0.75rem 0.25rem;
-		padding: 0.375rem 0.5rem;
-		color: var(--cap-subtle);
-		font-size: 0.625rem;
-		border: 1px solid var(--cap-ui-border);
-		border-radius: 7px;
-	}
-
-	.import-file svg {
-		width: 0.875rem;
-		height: 0.875rem;
-	}
-
-	.import-file code {
-		color: var(--color-text);
-		font-family: var(--font-mono);
-		font-size: 0.6875rem;
-	}
-
-	.import-file span {
-		margin-inline-start: auto;
-	}
-
-	.import-list {
+	.steps {
 		display: grid;
-		gap: 0.125rem;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 2rem;
 		margin: 0;
-		padding: 0.25rem 0.75rem 0.625rem;
+		padding: 0;
+		font-size: 0.8125rem;
+		line-height: 1.45;
 		list-style: none;
 	}
 
-	.import-list li {
-		display: flex;
-		align-items: center;
-		gap: 0.4375rem;
-		padding: 0.25rem 0.125rem;
+	.step {
+		position: relative;
+		display: grid;
+		min-width: 0;
+		grid-row: span 5;
+		grid-template-rows: subgrid;
 	}
 
-	.import-list svg {
-		width: 0.875rem;
-		height: 0.875rem;
-		color: var(--cap-success);
+	.step:nth-child(n + 3) {
+		margin-top: var(--spacing-xl);
+	}
+
+	.skin {
+		position: relative;
+		display: grid;
+		min-width: 0;
+		grid-row: span 4;
+		grid-template-rows: subgrid;
+		padding-bottom: 0.75rem;
+		background: var(--cap-ui-sheen) border-box var(--cap-ui-bg);
+		border: 1px solid var(--cap-ui-border);
+		border-radius: 16px;
+		box-shadow:
+			0 0 0 4px var(--cap-card-ring),
+			var(--cap-ui-shadow);
+	}
+
+	.skin-cover {
+		aspect-ratio: 36 / 22;
+		overflow: hidden;
+	}
+
+	.skin-field {
+		min-width: 0;
+		margin-inline: 0.75rem;
+		padding: 0.5rem;
+		text-wrap: pretty;
+	}
+
+	.is-bold {
+		font-weight: 600;
+	}
+
+	.is-italic {
+		font-style: italic;
+	}
+
+	.is-underlined {
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
+
+	/* Room above the content for the draft's formatting bar. */
+	.skin-field.skin-content {
+		padding-top: 1.75rem;
+	}
+
+	.step-caption {
+		display: grid;
+		align-content: start;
+		gap: 0.125rem;
+		padding: 1.125rem 0 0;
+		color: var(--cap-muted);
+	}
+
+	.step-caption strong {
+		color: var(--color-text);
+		font-size: 0.9375rem;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+	}
+
+	.code-chip {
+		display: inline-block;
+		padding: 0.0625rem 0.3125rem;
+		color: var(--color-text);
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		text-decoration: none;
+		white-space: nowrap;
+		background: var(--cap-ui-tint);
+		border-radius: 5px;
+		box-shadow: inset 0 0 0 1px var(--cap-ui-border);
+		transition:
+			color 160ms ease-out,
+			background-color 160ms ease-out,
+			box-shadow 160ms ease-out;
+	}
+
+	.code-chip code {
+		font: inherit;
+	}
+
+	.code-chip:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 2px;
+	}
+
+	@media (hover: hover) {
+		.code-chip:hover {
+			color: var(--cap-accent-text);
+			background: var(--heat-8);
+			box-shadow: inset 0 0 0 1px var(--heat-40);
+		}
+	}
+
+	/* In the gap before a step, halfway down its cover: the box has the cover's shape. */
+	.step-arrow {
+		--gap: 1.5rem;
+		position: absolute;
+		inset: 0 0 auto;
+		display: flex;
+		aspect-ratio: 36 / 22;
+		align-items: center;
+		color: var(--cap-subtle);
+		pointer-events: none;
+	}
+
+	.step-arrow svg {
+		width: 1rem;
+		height: 1rem;
+		margin-inline-start: calc(-1 * var(--gap));
+		fill: currentColor;
+		rotate: -90deg;
+	}
+
+	:global([dir="rtl"]) .step-arrow svg {
+		rotate: 90deg;
+	}
+
+	.step:nth-child(3) .step-arrow {
+		display: none;
+	}
+
+	/* 1. Blueprint: empty slots, each named with its field and type. */
+	.skin--model {
+		background: transparent;
+		border-style: dashed;
+		border-color: color-mix(in srgb, var(--color-text) 22%, transparent);
+		box-shadow: none;
+	}
+
+	.skin--model .skin-cover,
+	.skin--model .skin-field {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin: 0.25rem 0.75rem;
+		padding: 0.25rem 0.625rem;
+		font-weight: 500;
+		background: var(--cap-ui-tint);
+		border-radius: 8px;
+		box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.05);
+	}
+
+	.skin--model .skin-cover {
+		position: relative;
+		aspect-ratio: auto;
+		align-items: flex-end;
+		margin-top: 0.75rem;
+		padding-block: 0.5rem;
+	}
+
+	.skin--model .skin-cover svg {
+		position: absolute;
+		inset: 0;
+		width: 1.75rem;
+		height: 1.75rem;
+		margin: auto;
+		fill: var(--cap-subtle);
+	}
+
+	.skin--model span {
+		white-space: nowrap;
+	}
+
+	.skin--model span:last-child {
+		color: var(--cap-muted);
+		font-weight: 400;
+	}
+
+	/* 2. Draft: the title in focus, the opening words selected. */
+	.skin--edit .skin-cover {
+		aspect-ratio: 36 / 21;
+		margin: 0.75rem 0.75rem 0.25rem;
+		border-radius: 8px;
+	}
+
+	.skin--edit .skin-field {
+		margin-block: 0.25rem;
+		padding-inline: 0.625rem;
+	}
+
+	.skin--edit .skin-field:not(.skin-content) {
+		padding-block: 0.25rem;
+	}
+
+	.skin--edit .skin-title {
+		align-content: center;
+		border-radius: 8px;
+		box-shadow:
+			0 0 0 1.5px var(--color-primary),
+			0 0 0 4px var(--heat-12),
+			0 6px 18px -2px var(--heat-20);
+		cursor: text;
+		transition:
+			opacity 200ms ease-out,
+			background-color 200ms ease-out,
+			box-shadow 160ms ease-out;
+	}
+
+	.skin--edit .skin-title:focus-within {
+		box-shadow:
+			0 0 0 2px var(--color-primary),
+			0 0 0 6px var(--heat-20),
+			0 6px 22px 2px var(--heat-20);
+	}
+
+	.draft-title {
+		outline: none;
+		caret-color: var(--color-primary);
+		overflow-wrap: anywhere;
+	}
+
+	/* The browser's own caret takes over once the title is being edited. */
+	.draft-title:focus + .caret {
+		visibility: hidden;
+	}
+
+	.caret {
+		display: inline-block;
+		width: 1.5px;
+		height: 1.1em;
+		margin-inline-start: 1px;
+		vertical-align: -0.2em;
+		background: var(--color-primary);
+	}
+
+	.selection {
+		position: relative;
+		padding-block: 0.125rem;
+		background: var(--heat-20);
+	}
+
+	.format-bar:not([hidden]) {
+		position: absolute;
+		z-index: 1;
+		inset-block-end: calc(100% + 0.1875rem);
+		inset-inline-start: 0;
+		display: flex;
+		gap: 0.125rem;
+		padding: 0.125rem;
+		background: #1c1c1c;
+		border-radius: 8px;
+		box-shadow:
+			0 0 0 1px rgb(255 255 255 / 0.1),
+			0 8px 20px -6px rgb(0 0 0 / 0.4);
+	}
+
+	.format-bar button {
+		display: grid;
+		width: 1.625rem;
+		height: 1.5rem;
+		place-items: center;
+		padding: 0;
+		color: rgb(255 255 255 / 0.72);
+		font: inherit;
+		font-size: 0.75rem;
+		background: transparent;
+		border: 0;
+		border-radius: 6px;
+		cursor: pointer;
+		transition:
+			color 140ms ease-out,
+			background-color 140ms ease-out,
+			scale 140ms ease-out;
+	}
+
+	.format-bar button[aria-pressed="true"] {
+		color: #fff;
+		background: rgb(255 255 255 / 0.18);
+	}
+
+	.format-bar button:active {
+		scale: 0.92;
+	}
+
+	.format-bar button:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 1px;
+	}
+
+	@media (hover: hover) {
+		.format-bar button:hover {
+			color: #fff;
+			background: rgb(255 255 255 / 0.12);
+		}
+
+		.format-bar button[aria-pressed="true"]:hover {
+			background: rgb(255 255 255 / 0.24);
+		}
+	}
+
+	/* 3. Types: dark in both themes, like an editor. The longest line just fits in
+	   Safari's code font, the widest one. */
+	.skin--types {
+		color: #f2f2f2;
+		font-family: var(--font-mono);
+		font-size: 0.675rem;
+		overflow-wrap: anywhere;
+		background: var(--cap-code-bg) border-box;
+		border-color: rgb(255 255 255 / 0.09);
+	}
+
+	.skin--types,
+	.skin--page {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.type-line {
+		margin-inline: 0.375rem;
+		padding-inline: 0.625rem 0;
+		line-height: 1.8;
+	}
+
+	.type-line:first-child {
+		margin-top: 0.75rem;
+	}
+
+	.type-line--in {
+		padding-inline-start: calc(0.625rem + 2ch);
+	}
+
+	/* On the narrowest phones it wraps, and hangs under its name. */
+	.type-line--in:not([data-field="0"]) {
+		padding-inline-start: calc(0.625rem + 4ch);
+		text-indent: -2ch;
+	}
+
+	.type-line span {
+		display: block;
+		padding-inline-start: 2ch;
+	}
+
+	.skin--types .type-line[data-field] {
+		border-radius: 5px;
+	}
+
+	/* What every entry has steps back, so the post's own fields lead. */
+	.type-line--entry,
+	.skin--types .type-line--entry b {
+		color: #8a8a8a;
+	}
+
+	.skin--types i {
+		color: #9a9a9a;
+		font-style: normal;
+	}
+
+	.skin--types b {
+		color: #ff9d73;
+		font-weight: 400;
+	}
+
+	/* 4. Page: the finished post, a step closer to the reader. */
+	.skin--page {
+		padding-bottom: 1.0625rem;
+		box-shadow:
+			0 0 0 4px var(--cap-card-ring),
+			0 2px 4px rgb(0 0 0 / 0.05),
+			0 24px 40px -20px rgb(0 0 0 / 0.3);
+	}
+
+	.skin--page .skin-cover {
+		border-radius: 15px 15px 0 0;
+	}
+
+	/* Lit by its cover's sun. */
+	.skin--page {
+		--entry: 50%;
+		--reach: 11rem;
+	}
+
+	.skin--page::before {
+		height: 18rem;
+		opacity: calc(0.36 * var(--lit, 1));
+	}
+
+	.skin--page .skin-field {
+		padding: 0.1875rem 0.625rem;
+	}
+
+	.skin--page .skin-meta {
+		margin-top: 0.75rem;
+		color: var(--cap-muted);
+		font-size: 0.75rem;
+	}
+
+	.skin--page .skin-title {
+		font-size: 1.125rem;
+		font-weight: 700;
+		line-height: 1.3;
+		letter-spacing: -0.03em;
+		overflow-wrap: anywhere;
+	}
+
+	/* An emptied title keeps its line, so the page doesn't jump. */
+	.skin--page .skin-title:empty::before {
+		content: "\200b";
+	}
+
+	.skin--page .skin-excerpt {
+		color: var(--cap-muted);
+	}
+
+	.skin--page .skin-content {
+		margin-top: 0.625rem;
+		line-height: 1.55;
+	}
+
+	/* Pointing at a field lights it up in every skin. */
+	@media (hover: hover) {
+		[data-field] {
+			border-radius: 8px;
+		}
+
+		[data-field],
+		.type-line,
+		.skin-meta {
+			transition:
+				opacity 200ms ease-out,
+				background-color 200ms ease-out;
+		}
+
+		.steps:has([data-field="0"]:hover) [data-field]:not([data-field="0"]),
+		.steps:has([data-field="1"]:hover) [data-field]:not([data-field="1"]),
+		.steps:has([data-field="2"]:hover) [data-field]:not([data-field="2"]),
+		.steps:has([data-field="3"]:hover) [data-field]:not([data-field="3"]),
+		.steps:has([data-field]:hover) :is(.type-line:not([data-field]), .skin-meta) {
+			opacity: 0.4;
+		}
+
+		.steps:has([data-field="0"]:hover) [data-field="0"],
+		.steps:has([data-field="1"]:hover) [data-field="1"],
+		.steps:has([data-field="2"]:hover) [data-field="2"],
+		.steps:has([data-field="3"]:hover) [data-field="3"] {
+			background-color: var(--heat-12);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.steps-stage {
+			padding: var(--spacing-2xl);
+		}
+	}
+
+	/* On large screens, unless the reader's text is larger too. */
+	@container (min-width: 71.8rem) {
+		.steps {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.step:nth-child(n + 3) {
+			margin-top: 0;
+		}
+
+		.step:nth-child(3) .step-arrow {
+			display: flex;
+		}
+	}
+
+	/* On phones the skins sit side by side in a strip that swipes. */
+	@media (max-width: 639.98px) {
+		.steps-stage {
+			padding: 0;
+		}
+
+		.steps {
+			grid-template-rows: repeat(5, auto);
+			grid-template-columns: none;
+			grid-auto-columns: min(15.5rem, 82%);
+			grid-auto-flow: column;
+			gap: 0 1.75rem;
+			overflow-x: auto;
+			padding: var(--spacing-lg);
+			scroll-padding-inline: var(--spacing-lg);
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
+		}
+
+		.steps:focus-visible {
+			outline: 2px solid var(--color-primary);
+			outline-offset: -4px;
+			border-radius: 18px;
+		}
+
+		.step {
+			scroll-snap-align: start;
+		}
+
+		.step:nth-child(n + 3) {
+			margin-top: 0;
+		}
+
+		.step-arrow,
+		.step:nth-child(3) .step-arrow {
+			--gap: 1.375rem;
+			display: flex;
+		}
+
+		/* The strip clips what leaves it, so the light keeps to its padding. */
+		.skin--page::before {
+			inset: calc(-1 * var(--spacing-lg)) calc(-1 * var(--spacing-lg)) auto;
+			width: auto;
+			height: 12rem;
+		}
+	}
+
+	/* ---------- WordPress import ---------- */
+
+	/* Lit at the WordPress mark, where the content comes from. */
+	.import {
+		--entry: 1.5625rem;
+		--reach: 8rem;
+		width: min(100%, 28rem);
+	}
+
+	.import-bar {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		padding: 0.75rem 1rem;
+		border-bottom: 1px solid var(--cap-line);
+	}
+
+	.import-mark {
+		width: 1.125rem;
+		height: 1.125rem;
+	}
+
+	.import-state {
+		margin-inline-start: auto;
+		color: var(--cap-muted);
+	}
+
+	.import-list {
+		margin: 0;
+		padding: 0.375rem 1rem;
+		list-style: none;
+	}
+
+	.import-row {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		padding-block: 0.4375rem;
+		font-weight: 500;
+	}
+
+	.import-row svg.ph {
+		width: 1.125rem;
+		height: 1.125rem;
+		opacity: 0.55;
 	}
 
 	.import-count {
 		margin-inline-start: auto;
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
+		color: var(--cap-muted);
+		font-weight: 400;
 		font-variant-numeric: tabular-nums;
 	}
 
 	/* ---------- Editorial workflow ---------- */
 
+	/* The post's history on the left, its publish panel on the right, on the same four
+	   rows. The draft in the history is joined to the panel's draft row by a hairline. */
 	.visual-editorial {
-		gap: var(--spacing-lg);
+		--history-gap: 1.75rem;
+		--row: 3.5rem;
+		align-items: flex-start;
+		gap: var(--history-gap);
 	}
 
-	.timeline {
-		position: relative;
-		display: flex;
-		width: 10.5rem;
+	/* Room for the date picker, which hangs below the panel. */
+	.cap-card--editorial .visual-editorial {
+		padding-bottom: 7.75rem;
+	}
+
+	.history {
+		display: grid;
+		width: 9.75rem;
 		flex: 0 0 auto;
-		flex-direction: column;
-		gap: 0.75rem;
-		padding-inline-start: 0.25rem;
+		margin: 0;
+		padding: 0;
+		font-size: 0.8125rem;
+		line-height: 1.4;
+		list-style: none;
 	}
 
-	.timeline::before {
+	.history-item {
+		position: relative;
+		display: grid;
+		height: var(--row);
+		align-content: center;
+		padding-inline: 2rem 0.5rem;
+		border-radius: 12px;
+	}
+
+	.history-time {
+		color: var(--cap-muted);
+		font-size: 0.75rem;
+	}
+
+	.history-label {
+		position: relative;
+		justify-self: start;
+		font-weight: 500;
+		white-space: nowrap;
+	}
+
+	/* A stop, and the line down to the next one. */
+	.history-item::before {
 		position: absolute;
-		inset-block: 0.75rem;
-		inset-inline-start: 0.9375rem;
-		width: 1px;
-		background: var(--cap-line);
+		inset-block-start: calc(50% - 0.25rem);
+		inset-inline-start: 0.75rem;
+		width: 0.5rem;
+		height: 0.5rem;
+		background: var(--cap-subtle);
+		border-radius: 50%;
 		content: "";
 	}
 
-	.tl-item {
-		position: relative;
-		padding-block: 0.5rem;
-		padding-inline: 1.75rem 0.75rem;
-		font-size: 0.75rem;
-		line-height: 1.35;
-	}
-
-	.tl-item p {
-		margin: 0;
-	}
-
-	.tl-dot {
+	.history-item:not(:last-child)::after {
 		position: absolute;
-		inset-block-start: 0.875rem;
-		inset-inline-start: 0.5rem;
-		width: 0.4375rem;
-		height: 0.4375rem;
-		background: var(--color-surface);
-		border: 1.5px solid var(--cap-subtle);
-		border-radius: 50%;
+		inset-block: calc(50% + 0.5625rem) calc(-50% + 0.5625rem);
+		inset-inline-start: calc(1rem - 0.5px);
+		width: 1px;
+		background: color-mix(in srgb, var(--color-text) 18%, transparent);
+		content: "";
 	}
 
-	.tl-item--current {
-		margin-inline-start: -0.25rem;
-		padding-inline-start: 2rem;
-	}
-
-	.tl-item--current .tl-dot {
-		inset-inline-start: 0.75rem;
-		background: var(--color-primary);
-		border-color: var(--color-primary);
-		box-shadow: 0 0 0 3px var(--heat-20);
-	}
-
-	.tl-time {
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-	}
-
-	.tl-label {
-		font-weight: 500;
-	}
-
-	/* Mirrors the editor's Publish panel: action bar, summary card, schedule. */
-	.publish {
-		width: 18.25rem;
-		flex: 0 0 auto;
-		overflow: hidden;
-	}
-
-	.publish-bar {
-		display: flex;
-		align-items: center;
-		justify-content: flex-end;
-		padding: 0.5rem 0.75rem;
-		border-bottom: 1px solid var(--cap-line);
-	}
-
-	.publish-body {
-		display: grid;
-		gap: 0.625rem;
-		padding: 0.75rem;
-	}
-
-	.publish-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-
-	.publish-title {
-		font-size: 0.8125rem;
+	.history-item.is-current .history-label {
 		font-weight: 600;
 	}
 
-	.publish-handle {
-		width: 0.875rem;
-		height: 0.875rem;
-		color: var(--cap-subtle);
+	.history-item.is-current::before {
+		background: var(--color-primary);
+		box-shadow: 0 0 0 3px var(--heat-20);
 	}
 
-	.publish-summary {
-		overflow: hidden;
-		border: 1px solid var(--cap-ui-border);
-		border-radius: 9px;
+	.history-item.is-current::after {
+		inset-block-start: calc(100% + 0.25rem);
+		background: none;
+		border-inline-start: 1px dashed color-mix(in srgb, var(--color-text) 30%, transparent);
+	}
+
+	.history-item.is-upcoming::before {
+		background: none;
+		box-shadow: inset 0 0 0 1.5px var(--cap-subtle);
+	}
+
+	.history-restore:not([hidden]) {
+		position: absolute;
+		inset-block-start: calc(50% - 0.75rem);
+		inset-inline-end: 0;
+		display: grid;
+		width: 1.5rem;
+		height: 1.5rem;
+		place-items: center;
+		padding: 0;
+		color: var(--cap-subtle);
+		background: none;
+		border: 0;
+		border-radius: 7px;
+		cursor: pointer;
+		transition:
+			color 140ms ease-out,
+			background-color 140ms ease-out;
+	}
+
+	.history-restore svg {
+		width: 0.9375rem;
+		height: 0.9375rem;
+		fill: currentColor;
+		transition: rotate 420ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.publish {
+		max-width: 27rem;
+		min-width: 0;
+		flex: 1 1 0;
+	}
+
+	/* The hairline from the draft to its row in the panel. */
+	.publish::before {
+		position: absolute;
+		inset-block-start: calc(2.5 * var(--row) - 1px);
+		inset-inline-end: calc(100% + 4px);
+		width: calc(var(--history-gap) - 8px);
+		height: 1px;
+		background: var(--heat-40);
+		content: "";
+	}
+
+	/* Every row has its icon in one column and its label on one line. The Schedule
+	   button starts closer to the edge, so its icon and label keep to them too. */
+	.publish-bar {
+		display: flex;
+		min-height: calc(var(--row) - 1px);
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 0.75rem;
+		padding-block: 0.6875rem;
+		padding-inline: 1rem 0.625rem;
+		border-bottom: 1px solid var(--cap-line);
+	}
+
+	.publish-link,
+	.publish-schedule {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.625rem;
+		font-size: 0.75rem;
+		font-weight: 500;
+	}
+
+	.publish-link {
+		color: var(--cap-muted);
+		white-space: nowrap;
+	}
+
+	.publish svg.ph {
+		width: 1.125rem;
+		height: 1.125rem;
 	}
 
 	.publish-versions {
-		display: grid;
-		gap: 0.75rem;
-		padding: 0.625rem;
+		padding-inline: 1rem;
 	}
 
+	/* One row high, and taller only where its text wraps. */
 	.publish-row {
 		position: relative;
-		display: flex;
-		align-items: flex-start;
-		gap: 0.5rem;
+		display: grid;
+		min-height: var(--row);
+		grid-template-columns: auto minmax(0, 1fr);
+		align-content: center;
+		gap: 0.625rem;
+		padding-block: 0.5625rem;
 	}
 
 	/* Connector between the live and draft rows, as in the admin. */
 	.publish-row:first-child::after {
 		position: absolute;
-		inset-block: 1.125rem -0.625rem;
-		inset-inline-start: calc(0.4375rem - 0.5px);
+		inset-block: 2rem -0.375rem;
+		inset-inline-start: calc(0.5625rem - 0.5px);
 		width: 1px;
 		background: var(--cap-ui-border);
 		content: "";
-	}
-
-	.publish-icon {
-		width: 0.875rem;
-		height: 0.875rem;
-		margin-top: 0.0625rem;
 	}
 
 	.publish-icon--live {
@@ -1679,60 +1945,174 @@ const schemaFields = [
 	}
 
 	.publish-icon--draft {
-		color: var(--color-warning);
+		color: var(--color-primary);
 	}
 
 	.publish-row p {
 		display: grid;
 		gap: 0.125rem;
+		line-height: 1.4;
 	}
 
 	.publish-row strong {
 		font-weight: 600;
 	}
 
-	.publish-row span {
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-		text-wrap: pretty;
+	.publish-row p > span {
+		color: var(--cap-muted);
+		font-size: 0.75rem;
+		text-wrap: balance;
 	}
 
-	.publish-meta {
-		display: grid;
-		padding: 0.25rem 0.625rem;
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-		border-top: 1px solid var(--cap-line);
+	.publish-row [data-schedule-day] {
+		display: inline-block;
 	}
 
-	.publish-meta p {
+	.publish-schedule {
+		height: 2rem;
+		margin: calc((var(--row) - 2rem) / 2) 0.625rem;
+		padding-inline: 0.375rem 0.75rem;
+		background: var(--cap-ui-tint);
+		border-radius: 9px;
+	}
+
+	/* The date picker opens beside its button and hangs below the panel, under the
+	   button in the bar. */
+	.picker {
+		position: absolute;
+		inset-block-start: calc(3 * var(--row));
+		inset-inline-end: 0.625rem;
+		width: 14.75rem;
+		padding: 0.75rem 0.75rem 0.625rem;
+		font-size: 0.75rem;
+	}
+
+	/* Where the panel is narrow, the picker reaches past its edge to clear the button. */
+	@container (max-width: 41rem) {
+		.picker {
+			inset-inline-end: -0.75rem;
+			width: 14rem;
+		}
+	}
+
+	.picker-head {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		column-gap: 0.5rem;
-		padding: 0.3125rem 0;
+		padding-inline: 0.5rem;
 	}
 
-	.publish-meta svg {
-		width: 0.6875rem;
-		height: 0.6875rem;
+	.picker-head strong {
+		font-weight: 600;
 	}
 
-	.publish-value {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3125rem;
+	.picker-head span {
 		color: var(--cap-muted);
-		white-space: nowrap;
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
 	}
 
+	.picker-days {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		row-gap: 0.125rem;
+		margin-top: 0.375rem;
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		text-align: center;
+	}
+
+	.picker-name {
+		color: var(--cap-muted);
+		font-size: 0.6875rem;
+		line-height: 1.75rem;
+	}
+
+	.picker-day {
+		position: relative;
+		display: grid;
+		height: 1.875rem;
+		place-items: center;
+		color: var(--color-text);
+		isolation: isolate;
+	}
+
+	span.picker-day {
+		color: color-mix(in srgb, var(--color-text) 30%, transparent);
+	}
+
+	.picker-day::before {
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		width: min(100%, 1.875rem);
+		margin-inline: auto;
+		border-radius: 9px;
+		content: "";
+		transition:
+			background-color 140ms ease-out,
+			scale 260ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.picker-day:has(:enabled) {
+		cursor: pointer;
+	}
+
+	.picker-day:has(:checked) {
+		color: #fff;
+		font-weight: 600;
+	}
+
+	.picker-day:has(:checked)::before {
+		background: var(--cap-cta);
+		box-shadow: var(--cap-cta-shadow);
+		outline: 2px solid transparent;
+	}
+
+	.picker-day:active::before {
+		scale: 0.9;
+	}
+
+	.picker-day input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		cursor: inherit;
+		opacity: 0;
+	}
+
+	.picker-day:has(:focus-visible)::before,
+	.history-restore:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 1px;
+	}
+
+	@media (hover: hover) {
+		.picker-day:has(:enabled:not(:checked)):hover::before,
+		.history-restore:hover {
+			background: var(--cap-skeleton);
+		}
+
+		.history-restore:hover {
+			color: var(--color-text);
+		}
+
+		.history-restore:hover svg {
+			rotate: -45deg;
+		}
+	}
 
 	/* ---------- Agents ---------- */
 
+	.cap-card--agents .cap-text {
+		max-width: 37rem;
+	}
+
 	/* Clients on the left, one live session on the right, joined by a hairline. */
 	.visual-agents {
-		--agents-gap: 2rem;
+		--agents-gap: 1.75rem;
 		gap: var(--agents-gap);
 	}
 
@@ -1740,39 +2120,29 @@ const schemaFields = [
 		display: grid;
 		width: 8.75rem;
 		flex: 0 0 auto;
-		gap: 0.125rem;
+		gap: 0.25rem;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	/* Fade toward the ends of the list. A mask would clip the connector. */
-	.client:first-child,
-	.client:last-child {
-		opacity: 0.5;
-	}
-
-	.client:nth-child(2),
-	.client:nth-child(4) {
-		opacity: 0.8;
-	}
-
 	.client {
-		--agent-logo-size: 0.875rem;
+		--agent-logo-size: 1rem;
 		position: relative;
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.4375rem 0.625rem;
+		padding: 0.5rem 0.625rem;
 		color: var(--cap-muted);
-		font-size: 0.75rem;
+		font-size: 0.8125rem;
+		line-height: 1.25;
 		white-space: nowrap;
-		border-radius: 8px;
+		border-radius: 10px;
 	}
 
 	.client svg.ph {
-		width: 0.875rem;
-		height: 0.875rem;
+		width: 1rem;
+		height: 1rem;
 		fill: currentColor;
 	}
 
@@ -1785,146 +2155,77 @@ const schemaFields = [
 	.client.is-active {
 		color: var(--color-text);
 		font-weight: 600;
-		background: var(--color-surface);
-		box-shadow:
-			0 0 0 1px var(--cap-ui-border),
-			var(--cap-ui-shadow);
 	}
 
 	.client.is-active::after {
 		position: absolute;
 		inset-block-start: 50%;
-		inset-inline-start: 100%;
-		width: var(--agents-gap);
+		inset-inline-start: calc(100% + 4px);
+		width: calc(var(--agents-gap) - 8px);
 		height: 1px;
-		background: var(--cap-ui-border);
+		background: var(--heat-40);
 		content: "";
 	}
 
 	.session {
-		width: min(100%, 22.5rem);
-		flex: 0 1 auto;
-		overflow: hidden;
-	}
-
-	.session-bar {
-		--agent-logo-size: 0.875rem;
-		gap: 0.4375rem;
-	}
-
-	/* Tracks pinned to the panel width, so nowrap chips and arguments
-	   truncate instead of widening the grid past the panel's clip. */
-	.session-body,
-	.session-tools,
-	.session-tool-detail,
-	.session-result p {
-		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.session-body {
 		display: grid;
-		gap: 0.625rem;
-		padding: 0.75rem;
+		max-width: 28rem;
+		min-width: 0;
+		flex: 1 1 0;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.125rem;
+		padding: 1rem;
+	}
+
+	.session svg.ph {
+		width: 1.125rem;
+		height: 1.125rem;
 	}
 
 	.session-ask {
 		justify-self: end;
-		max-width: 85%;
-		padding: 0.4375rem 0.6875rem;
+		padding: 0.5625rem 0.8125rem;
 		background: var(--cap-ui-tint);
-		border-radius: 10px;
-		border-end-end-radius: 3px;
-		text-wrap: pretty;
+		border-radius: 14px;
+		border-end-end-radius: 4px;
+		text-wrap: balance;
 	}
 
-	/* Tool-call trace: collapsible header, icon + label + chip rows, one expanded. */
-	.session-tools {
+	.session-steps {
 		display: grid;
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 
-	.session-tools-head {
-		display: flex;
-		align-items: center;
-		gap: 0.375rem;
-		color: var(--cap-muted);
-		font-variant-numeric: tabular-nums;
-	}
-
-	.session-tools-head svg {
-		width: 0.6875rem;
-		height: 0.6875rem;
-	}
-
-	.session-tool:first-of-type {
-		margin-top: 0.375rem;
-	}
-
-	.session-tool + .session-tool {
-		margin-top: 0.25rem;
-	}
-
-	.session-tool-row {
+	.session-step {
 		display: flex;
 		min-width: 0;
-		height: 1.625rem;
 		align-items: center;
 		gap: 0.5rem;
 	}
 
-	.session-tool-icon {
+	.session-status {
+		position: relative;
 		display: grid;
-		width: 1rem;
-		height: 1rem;
 		flex: 0 0 auto;
-		place-items: center;
 		color: var(--cap-subtle);
 	}
 
-	.session-tool-icon svg {
-		width: 0.8125rem;
-		height: 0.8125rem;
-	}
-
-	.session-tool-label {
-		flex: 0 0 auto;
+	.session-label {
+		position: relative;
 		font-weight: 500;
 		white-space: nowrap;
 	}
 
-	.session-tool-chip {
-		display: block;
+	.session-tool {
 		min-width: 0;
-		flex: 1 1 auto;
-		height: 1.3125rem;
 		overflow: hidden;
-		padding: 0 0.375rem;
+		margin-inline-start: auto;
 		color: var(--cap-muted);
 		font-family: var(--font-mono);
-		font-size: 0.6875rem;
-		line-height: 1.3125rem;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-		background: var(--cap-ui-tint);
-		border-radius: 5px;
-		box-shadow: inset 0 0 0 1px var(--cap-line);
-	}
-
-	.session-tool-detail {
-		display: grid;
-		gap: 0.125rem;
-		margin-block: 0.125rem 0.25rem;
-		margin-inline-start: 0.5rem;
-		padding-block: 0.125rem;
-		padding-inline-start: 0.875rem;
-		border-inline-start: 1px solid var(--cap-ui-border);
-	}
-
-	.session-tool-detail code {
-		overflow: hidden;
-		color: var(--cap-muted);
-		font-family: var(--font-mono);
-		font-size: 0.6875rem;
-		line-height: 1.6;
+		font-size: 0.75rem;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -1932,32 +2233,28 @@ const schemaFields = [
 	.session-result {
 		display: flex;
 		align-items: center;
-		gap: 0.5625rem;
-		padding: 0.5rem 0.625rem 0.5rem 0.5rem;
+		gap: 0.75rem;
+		padding: 0.75rem 0.875rem;
+		background: radial-gradient(
+				16rem 6rem at var(--start, 0%) 50%,
+				var(--heat-12),
+				var(--heat-8) 30%,
+				var(--heat-4) 60%,
+				transparent
+			)
+			border-box;
 		border: 1px solid var(--cap-ui-border);
-		border-radius: 9px;
+		border-radius: 10px;
 	}
 
-	.session-result-icon {
-		display: grid;
-		width: 1.75rem;
-		height: 1.75rem;
-		flex: 0 0 auto;
-		place-items: center;
+	.session-result svg.ph {
 		color: var(--color-primary);
-		background: var(--heat-8);
-		border-radius: 7px;
-	}
-
-	.session-result-icon svg {
-		width: 0.875rem;
-		height: 0.875rem;
 	}
 
 	.session-result p {
 		display: grid;
 		min-width: 0;
-		gap: 0.0625rem;
+		gap: 0.125rem;
 	}
 
 	.session-result strong {
@@ -1966,261 +2263,679 @@ const schemaFields = [
 	}
 
 	.session-result span {
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-	}
-
-	/* ---------- Extend ---------- */
-
-	/* The plugin source sits behind the insert menu it produces. Both share
-	   one grid cell, so the stack is always as tall as its taller layer. */
-	.ext-stack {
-		display: grid;
-		width: min(100%, 23rem);
-	}
-
-	.ext-stack > * {
-		grid-area: 1 / 1;
-	}
-
-	.ext-code {
-		display: flex;
-		width: 88%;
-		height: 11.25rem;
-		flex-direction: column;
-		overflow: hidden;
-	}
-
-	.ui-file-dir {
-		color: var(--cap-subtle);
-	}
-
-	.ext-code .ui-bar {
-		overflow: hidden;
-	}
-
-	.ext-code .ui-file {
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.code :global(.tok-s) {
 		color: var(--cap-muted);
+		font-size: 0.75rem;
 	}
 
-	/* Mirrors the admin's slash menu: plain icon, title, and description rows. */
-	.ext-menu {
-		justify-self: end;
-		align-self: start;
-		width: min(15.75rem, 80%);
-		/* Clears the bar and the first three lines, so the threaded label stays visible. */
-		margin-top: 6.875rem;
-		padding: 0.25rem;
-		border-radius: 10px;
-		box-shadow:
-			var(--cap-ui-shadow),
-			0 24px 40px -24px rgba(0, 0, 0, 0.35);
+	/* Every word is there from the start. Each step shimmers while it works, then gets
+	   its check. Off screen, the run waits on its first frame. */
+	@media (prefers-reduced-motion: no-preference) {
+		[data-run] {
+			--took: 500ms;
+			--play: running;
+		}
+
+		[data-run="waiting"] {
+			--play: paused;
+		}
+
+		[data-run] :is(.session-step, .session-result) {
+			--at: calc(var(--step) * var(--took));
+			--done: calc(var(--at) + var(--took));
+		}
+
+		[data-run] .session-label {
+			animation: step-settle 240ms ease-out var(--done) backwards var(--play);
+		}
+
+		/* The shimmer is a highlight sweeping over a second copy of the label. */
+		[data-run] .session-label::before {
+			position: absolute;
+			inset: 0;
+			color: transparent;
+			background: linear-gradient(90deg, transparent 38%, var(--color-text) 50%, transparent 62%) 100% 0 / 300% 100%
+				no-repeat;
+			-webkit-background-clip: text;
+			background-clip: text;
+			animation: step-shimmer var(--took) linear var(--at) backwards var(--play);
+			content: attr(data-text);
+		}
+
+		[data-run] .session-status svg {
+			animation: step-check 200ms ease-out var(--done) backwards var(--play);
+		}
+
+		[data-run] .session-status::before {
+			position: absolute;
+			inset: 0.125rem;
+			border: 1.5px solid var(--cap-line);
+			border-radius: 50%;
+			animation:
+				step-spin var(--took) linear var(--at) var(--play),
+				step-spun 120ms linear var(--done) forwards var(--play);
+			content: "";
+		}
+
+		[data-run] .session-result {
+			animation: result-ready 300ms ease-out var(--at) backwards var(--play);
+		}
 	}
 
-	/* The menu scrolls on past its viewport: fade the row it cuts. */
-	.ext-menu-list {
+	@keyframes step-settle {
+		from {
+			color: var(--cap-subtle);
+		}
+	}
+
+	@keyframes step-shimmer {
+		to {
+			background-position: 0 0;
+		}
+	}
+
+	@keyframes step-check {
+		from {
+			opacity: 0;
+			transform: scale(0.8);
+		}
+	}
+
+	@keyframes step-spin {
+		from,
+		to {
+			border-top-color: var(--cap-muted);
+		}
+		to {
+			transform: rotate(1turn);
+		}
+	}
+
+	@keyframes step-spun {
+		to {
+			opacity: 0;
+		}
+	}
+
+	@keyframes result-ready {
+		from {
+			opacity: 0.5;
+		}
+	}
+
+	/* ---------- Plugins ---------- */
+
+	/* Both plugin cards share the plugin directory's look: a field of dots that fades
+	   out, and thin lines between the windows. */
+	.visual-extend::before,
+	.visual-secure::before {
+		--dots-fade: radial-gradient(ellipse 58% 60% at 50% 52%, #000 25%, transparent);
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(var(--cap-dot) 1px, transparent 1.2px) center / 14px 14px;
+		-webkit-mask-image: var(--dots-fade);
+		mask-image: var(--dots-fade);
+		content: "";
+		pointer-events: none;
+	}
+
+	/* The labels stay clear of them. */
+	.visual-extend::before {
+		--dots-fade: radial-gradient(ellipse 62% 30% at 50% 58%, #000 25%, transparent);
+	}
+
+	/* A plugin's code on top, and a line from it to each thing a plugin can add.
+	   Picking one shows how it's declared. */
+	.extend {
+		position: relative;
+		width: min(100%, 24rem);
+		container-type: inline-size;
+	}
+
+	/* Dark in both themes, like the types above. */
+	.plugin {
 		display: grid;
-		max-height: 10rem;
 		overflow: hidden;
-		-webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
-		mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
+		color: #f2f2f2;
+		font-family: var(--font-mono);
+		font-size: clamp(0.625rem, 3.7cqi, 0.6875rem);
+		background: var(--cap-code-bg) border-box;
+		border-color: rgb(255 255 255 / 0.09);
 	}
 
-	.ext-item {
+	.plugin-file {
+		grid-area: 1 / 1;
+		min-width: 0;
+		opacity: 0;
+		visibility: hidden;
+	}
+
+	.plugin-bar {
 		display: flex;
-		min-width: 0;
+		height: 2.5rem;
 		align-items: center;
-		gap: 0.625rem;
-		padding: 0.4375rem 0.625rem;
-		border-radius: 6px;
-	}
-
-	.ext-item.is-active {
-		background: var(--cap-ui-tint);
-	}
-
-	.ext-item svg {
-		width: 0.875rem;
-		height: 0.875rem;
-		color: var(--cap-subtle);
-	}
-
-	.ext-item p {
-		display: grid;
-		min-width: 0;
-	}
-
-	.ext-item strong {
-		font-weight: 500;
-	}
-
-	.ext-item span {
-		overflow: hidden;
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-		text-overflow: ellipsis;
+		gap: 0.5rem;
+		padding-inline: 0.875rem;
 		white-space: nowrap;
+		border-bottom: 1px solid rgb(255 255 255 / 0.09);
+	}
+
+	.plugin-bar svg.ph {
+		width: 0.9375rem;
+		height: 0.9375rem;
+		color: #8a8a8a;
+	}
+
+	.plugin-bar i {
+		color: #8a8a8a;
+		font-style: normal;
+	}
+
+	/* Lines that run past the edge fade out. */
+	.plugin-code {
+		display: grid;
+		min-height: 7.5rem;
+		align-content: start;
+		padding: 0.625rem 1rem;
+		overflow: hidden;
+		color: #b0b0b0;
+		font: inherit;
+		line-height: 1.25rem;
+		white-space: pre;
+		-webkit-mask-image: linear-gradient(to left, transparent, #000 1rem);
+		mask-image: linear-gradient(to left, transparent, #000 1rem);
+	}
+
+	.plugin-code b {
+		color: #f2f2f2;
+		font-weight: 400;
+	}
+
+	.plugin-code em {
+		color: #ff9d73;
+		font-style: normal;
+	}
+
+	.traces {
+		display: block;
+		width: 100%;
+		height: 2.25rem;
+		margin-block: 4px;
+		overflow: visible;
+		fill: none;
+		stroke: var(--cap-trace);
+	}
+
+	:global([dir="rtl"]) .traces {
+		scale: -1 1;
+	}
+
+	.traces path {
+		vector-effect: non-scaling-stroke;
+	}
+
+	.traces-picked path {
+		stroke: var(--color-primary);
+		opacity: 0;
+	}
+
+	.points {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+	}
+
+	.point {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		align-content: start;
+		gap: 0.625rem;
+		color: var(--cap-muted);
+		font-size: 0.6875rem;
+		font-weight: 500;
+		line-height: 1.3;
+		text-align: center;
+		cursor: pointer;
+		transition: color 140ms ease-out;
+	}
+
+	.point-name {
+		white-space: nowrap;
+	}
+
+	/* On phones each word of a label gets its own line. */
+	@container (max-width: 21rem) {
+		.plugin-bar,
+		.plugin-code {
+			padding-inline: 0.625rem;
+		}
+
+		.point-name {
+			width: min-content;
+			white-space: normal;
+		}
+	}
+
+	.point input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		cursor: inherit;
+		opacity: 0;
+	}
+
+	.point-key {
+		display: grid;
+		width: min(2.5rem, 15cqi);
+		aspect-ratio: 1;
+		place-items: center;
+		background: var(--cap-ui-bg);
+		border: 1px solid var(--cap-ui-border);
+		border-radius: 12px;
+		box-shadow:
+			0 0 0 4px var(--cap-card-ring),
+			var(--cap-ui-shadow);
+		transition:
+			color 140ms ease-out,
+			border-color 140ms ease-out,
+			box-shadow 220ms ease-out,
+			scale 140ms ease-out;
+	}
+
+	.point-key svg.ph {
+		width: 1.125rem;
+		height: 1.125rem;
+		fill: currentColor;
+	}
+
+	.point:has(:checked) {
+		color: var(--color-text);
+	}
+
+	/* Lit like the draft and the client. Forced colors show the outline. */
+	.point:has(:checked) .point-key {
+		color: var(--color-primary);
+		border-color: var(--heat-40);
+		box-shadow: var(--cap-lit);
+		outline: 2px solid transparent;
+		outline-offset: 2px;
+	}
+
+	.point:active .point-key {
+		scale: 0.94;
+	}
+
+	.point:has(:focus-visible) .point-key {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 2px;
+	}
+
+	@media (hover: hover) {
+		.point:hover {
+			color: var(--color-text);
+		}
+
+		.point:hover:not(:has(:checked)) .point-key {
+			border-color: color-mix(in srgb, var(--color-text) 20%, transparent);
+		}
+	}
+
+	.extend:has(.point:nth-child(1) :checked) :is(.plugin-file, .traces-picked path):nth-child(1),
+	.extend:has(.point:nth-child(2) :checked) :is(.plugin-file, .traces-picked path):nth-child(2),
+	.extend:has(.point:nth-child(3) :checked) :is(.plugin-file, .traces-picked path):nth-child(3),
+	.extend:has(.point:nth-child(4) :checked) :is(.plugin-file, .traces-picked path):nth-child(4),
+	.extend:has(.point:nth-child(5) :checked) :is(.plugin-file, .traces-picked path):nth-child(5) {
+		opacity: 1;
+		visibility: visible;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.extend:has(.point:nth-child(1) :checked) :is(.plugin-file, .traces-picked path):nth-child(1),
+		.extend:has(.point:nth-child(2) :checked) :is(.plugin-file, .traces-picked path):nth-child(2),
+		.extend:has(.point:nth-child(3) :checked) :is(.plugin-file, .traces-picked path):nth-child(3),
+		.extend:has(.point:nth-child(4) :checked) :is(.plugin-file, .traces-picked path):nth-child(4),
+		.extend:has(.point:nth-child(5) :checked) :is(.plugin-file, .traces-picked path):nth-child(5) {
+			transition: opacity 180ms ease-out;
+		}
 	}
 
 	/* ---------- Security ---------- */
 
-	/* 17.5 + 1 + 14rem fits the narrowest stage at 640px, so the panels
-	   only stack below that, where the column layout takes over. */
-	.visual-secure {
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 1rem;
+	/* The dialog you approve on the left. A line leads from it into the plugin's isolate. */
+	.secure {
+		position: relative;
+		display: grid;
+		width: 100%;
+		grid-template-columns: minmax(0, 20.125rem) 14.25rem;
+		justify-content: center;
+		align-items: start;
+		gap: var(--secure-gap);
+		--secure-gap: 4.125rem;
 	}
 
-	/* Mirrors the admin's capability consent dialog. */
+	.install {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: center;
+	}
+
+	/* Mirrors the admin's plugin permissions dialog. */
 	.consent {
-		width: 17.5rem;
-		flex: 0 1 auto;
+		width: 100%;
 		overflow: hidden;
 	}
 
 	.consent-head {
-		padding: 0.75rem 0.875rem 0.6875rem;
+		padding: 0.875rem 1rem 0.8125rem;
 		border-bottom: 1px solid var(--cap-line);
 	}
 
 	.consent-title {
-		font-size: 0.8125rem;
+		font-size: 0.875rem;
 		font-weight: 600;
+		letter-spacing: -0.01em;
 	}
 
-	.consent-sub {
-		margin-top: 0.1875rem !important;
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
-		text-wrap: pretty;
+	.consent .consent-sub {
+		margin-top: 0.125rem;
+		color: var(--cap-muted);
+		font-size: 0.75rem;
+		text-wrap: balance;
 	}
 
-	.consent-body {
+	.consent-list {
 		display: grid;
 		gap: 0.375rem;
-		padding: 0.625rem 0.875rem 0.75rem;
+		margin: 0;
+		padding: 0.625rem;
+		font-weight: 500;
+		list-style: none;
 	}
 
-	.consent-cap {
+	.consent-list li {
 		display: flex;
-		align-items: flex-start;
-		gap: 0.5rem;
-		padding: 0.4375rem 0.5rem;
+		align-items: center;
+		gap: 0.625rem;
+		padding: 0.4375rem;
 		background: var(--cap-ui-tint);
-		border-radius: 6px;
-		overflow-wrap: anywhere;
+		border-radius: 10px;
 	}
 
-	.consent-cap svg {
-		width: 0.875rem;
-		height: 0.875rem;
-		margin-top: 0.0625rem;
-		color: var(--cap-subtle);
+	.consent-list code {
+		display: block;
+		color: color-mix(in srgb, var(--color-text) 70%, transparent);
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		font-weight: 400;
+	}
+
+	.consent-icon {
+		display: grid;
+		width: 2rem;
+		height: 2rem;
+		flex: 0 0 auto;
+		place-items: center;
+		background: var(--cap-ui-bg);
+		border: 1px solid var(--cap-ui-border);
+		border-radius: 8px;
+	}
+
+	.consent-icon svg.ph {
+		width: 1rem;
+		height: 1rem;
 	}
 
 	.consent-foot {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: 0.375rem;
-		padding: 0.5rem 0.875rem;
+		padding: 0.625rem;
+		background: color-mix(in srgb, var(--color-text) 2.5%, transparent);
 		border-top: 1px solid var(--cap-line);
 	}
 
-	.ui-btn--ghost {
-		color: var(--cap-muted);
-		background: transparent;
+	.consent-foot .ui-btn {
+		color: var(--color-text);
+		font-family: inherit;
+		background: var(--cap-ui-bg);
+		border: 1px solid var(--cap-ui-border);
+		transition:
+			background-color 140ms ease-out,
+			filter 140ms ease-out,
+			scale 140ms ease-out;
 	}
 
-	/* What the plugin's isolate can't reach, whatever it declares. */
-	.isolate {
-		width: 14rem;
-		flex: 0 1 auto;
-		overflow: hidden;
+	.consent-foot .ui-btn--primary {
+		color: #fff;
+		background: var(--cap-cta) border-box;
+		border-color: color-mix(in srgb, var(--color-primary) 85%, #000);
 	}
 
-	.isolate .ui-bar svg {
-		width: 0.8125rem;
-		height: 0.8125rem;
+	.consent-foot .ui-btn:enabled {
+		cursor: pointer;
 	}
 
-	.isolate-tag {
-		margin-inline-start: auto;
+	.consent-foot .ui-btn:active {
+		scale: 0.96;
 	}
 
-	.isolate-body {
-		padding: 0.625rem 0.875rem 0.5rem;
+	.consent-foot .ui-btn:focus-visible {
+		outline: 2px solid var(--color-primary);
+		outline-offset: 2px;
 	}
 
-	.isolate-label {
-		color: var(--cap-subtle);
-		font-size: 0.6875rem;
+	@media (hover: hover) {
+		.consent-foot .ui-btn:hover {
+			background: color-mix(in srgb, var(--color-text) 4%, var(--cap-ui-bg));
+		}
+
+		.consent-foot .ui-btn--primary:hover {
+			background: var(--cap-cta) border-box;
+			filter: brightness(0.94);
+		}
+	}
+
+	.installed {
+		position: relative;
+		display: flex;
+		width: 6.25rem;
+		height: 2rem;
+		align-items: center;
+		justify-content: center;
+		gap: 0.375rem;
+		margin: 2.25rem 0 0;
+		font-size: 0.75rem;
 		font-weight: 500;
+		background: var(--cap-ui-bg);
+		border: 1px solid var(--cap-ui-border);
+		border-radius: var(--radius-full);
+		box-shadow:
+			inset 0 1px 0 var(--cap-ui-gloss),
+			0 0 0 3px var(--cap-card-ring),
+			0 6px 12px -4px rgb(0 0 0 / 0.12);
 	}
 
-	.isolate-list {
-		display: grid;
-		margin: 0.25rem 0 0;
-		padding: 0;
+	.installed svg.ph {
+		width: 1rem;
+		height: 1rem;
+		fill: var(--cap-success);
+	}
+
+	/* The line down from the dialog, and the joint on it. */
+	.installed::before {
+		position: absolute;
+		inset-block-end: calc(100% + 4px);
+		inset-inline-start: 50%;
+		height: calc(2.25rem - 7px);
+		border-inline-start: 1px solid var(--cap-trace);
+		content: "";
+	}
+
+	.installed::after {
+		position: absolute;
+		inset-block-end: calc(100% + 1rem);
+		inset-inline-start: calc(50% - 4px);
+		width: 9px;
+		height: 9px;
+		background: var(--cap-ui-bg);
+		border: 1px solid var(--cap-trace);
+		rotate: 45deg;
+		content: "";
+	}
+
+	.sandbox {
+		--entry: 3rem;
+		--reach: 8rem;
+		position: relative;
+		margin-top: 8.6875rem;
+	}
+
+	/* The outline that keeps the isolate's place while it's gone. */
+	.sandbox::before {
+		position: absolute;
+		inset: 0;
+		border: 1px dashed var(--cap-trace);
+		border-radius: 16px;
+		content: "";
+	}
+
+	.sandbox-trace {
+		position: absolute;
+		inset-block-end: calc(100% + 4px);
+		inset-inline-end: calc(100% - 3rem);
+		width: 6.875rem;
+		height: 2.25rem;
+		overflow: visible;
+		fill: none;
+		stroke: var(--cap-trace);
+	}
+
+	:global([dir="rtl"]) .sandbox-trace {
+		scale: -1 1;
+	}
+
+	.trace-node {
+		fill: var(--cap-ui-bg);
+		stroke: var(--color-primary);
+	}
+
+	.trace-live {
+		stroke: var(--color-primary);
+		stroke-dasharray: 1;
+	}
+
+	.isolate {
+		padding-bottom: 0.375rem;
+	}
+
+	.isolate-bar {
+		display: flex;
+		height: 2.5rem;
+		align-items: center;
+		gap: 0.5rem;
+		padding-inline: 0.875rem 0.625rem;
+		border-bottom: 1px solid var(--cap-line);
+	}
+
+	/* The drawing starts 2px inside the icon, so the icons hang out to put it on the text's line. */
+	.isolate svg.ph {
+		width: 0.9375rem;
+		height: 0.9375rem;
+		margin-inline-start: -2px;
+		color: var(--cap-subtle);
+	}
+
+	.isolate-bar code {
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+	}
+
+	.isolate-bar span {
+		margin-inline-start: auto;
+		padding: 0.125rem 0.5rem;
+		color: color-mix(in srgb, var(--color-text) 70%, transparent);
+		font-size: 0.6875rem;
+		font-weight: 600;
+		background: var(--cap-skeleton);
+		border-radius: var(--radius-full);
+	}
+
+	.isolate .isolate-label {
+		padding: 0.75rem 0.875rem 0.25rem;
+		color: var(--cap-muted);
+		font-size: 0.75rem;
+	}
+
+	.isolate ul {
+		margin: 0;
+		padding: 0 0.875rem;
 		list-style: none;
 	}
 
-	.isolate-list li {
+	.isolate li {
 		display: flex;
+		height: 2.125rem;
 		align-items: center;
 		gap: 0.5rem;
-		padding: 0.375rem 0;
-		color: var(--cap-muted);
 	}
 
-	.isolate-list li + li {
+	.isolate li + li {
 		border-top: 1px solid var(--cap-line);
 	}
 
-	.isolate-list svg {
-		width: 0.8125rem;
-		height: 0.8125rem;
-		color: var(--cap-subtle);
+	/* Not installed: the isolate is gone, and an outline keeps its place. */
+	.is-canceled .installed,
+	.is-canceled .isolate {
+		opacity: 0;
+		scale: 0.97;
+		visibility: hidden;
+	}
+
+	.is-canceled .sandbox::after {
+		opacity: 0;
+	}
+
+	.is-canceled .trace-live {
+		stroke-dashoffset: 1;
+	}
+
+	.is-canceled .trace-node {
+		stroke: var(--cap-trace);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.trace-live {
+			transition: stroke-dashoffset 260ms ease-out;
+		}
+
+		.trace-node {
+			transition: stroke 120ms ease-out;
+		}
+
+		.installed,
+		.isolate {
+			transition:
+				opacity 200ms ease-out,
+				scale 260ms cubic-bezier(0.22, 1, 0.36, 1),
+				visibility 200ms;
+		}
+
+		.sandbox::after {
+			transition: opacity 400ms ease-out;
+		}
+
+		/* The line gets there first. */
+		.visual-secure:not(.is-canceled) .isolate,
+		.visual-secure:not(.is-canceled) .sandbox::after {
+			transition-delay: 160ms;
+		}
 	}
 
 	/* ---------- Tablet ---------- */
 
 	@media (min-width: 640px) {
-		.flow {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-			row-gap: var(--spacing-xl);
-		}
-
-		/* Horizontal connectors within each row; none across the row wrap. */
-		.flow-step:not(:last-child)::after {
-			inset-block-start: calc(var(--flow-panel-h) / 2);
-			inset-inline-start: 100%;
-			width: var(--flow-gap);
-			height: 1px;
-		}
-
-		.flow-link {
-			inset-block-start: calc(var(--flow-panel-h) / 2 - 0.5625rem);
-			inset-inline-start: calc(100% + var(--flow-gap) / 2 - 0.5625rem);
-		}
-
-		.flow-link svg {
-			transform: none;
-		}
-
-		:global([dir="rtl"]) .flow-link svg {
-			transform: scaleX(-1);
-		}
-
-		.flow-step:nth-child(2)::after,
-		.flow-step:nth-child(2) .flow-link {
-			display: none;
-		}
 
 		.cap-headline {
 			font-size: var(--font-size-4xl);
@@ -2234,10 +2949,17 @@ const schemaFields = [
 			gap: var(--spacing-3xl);
 		}
 
-		.cap-header {
-			grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-			align-items: end;
-			gap: var(--spacing-2xl);
+		/* The introduction, the first card's text and its third step start on one line. */
+		.cap-header,
+		.cap-card--anchor .cap-copy--anchor {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: last baseline;
+			gap: 2rem;
+		}
+
+		.cap-heading:only-child {
+			grid-column: 1 / -1;
 		}
 
 		.cap-headline {
@@ -2247,8 +2969,6 @@ const schemaFields = [
 		}
 
 		.cap-intro {
-			justify-self: end;
-			padding-bottom: 0.375rem;
 			font-size: var(--font-size-lg);
 		}
 
@@ -2256,15 +2976,7 @@ const schemaFields = [
 			padding: var(--spacing-2xl) var(--spacing-2xl) 0;
 		}
 
-		.cap-card--anchor .cap-copy--anchor {
-			display: grid;
-			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-			align-items: end;
-			gap: var(--spacing-2xl);
-		}
-
 		.cap-card--anchor .cap-text {
-			justify-self: end;
 			max-width: 29rem;
 			margin-top: 0;
 		}
@@ -2277,22 +2989,12 @@ const schemaFields = [
 			min-height: 17.5rem;
 			padding: var(--spacing-lg) var(--spacing-2xl);
 		}
-
-		.visual-familiar {
-			padding-top: var(--spacing-xl);
-			padding-bottom: 0;
-		}
-
-		.flow {
-			padding: var(--spacing-2xl);
-		}
 	}
 
 	/*
 	 * ---------- Desktop bento ----------
-	 * The asymmetric grid and the four-step flow need the full container
-	 * width. Below it the cards stack, and the flow runs two by two from
-	 * 640px and one column under that.
+	 * The asymmetric grid needs the full container width. Below it the cards
+	 * stack.
 	 */
 
 	@media (min-width: 1200px) {
@@ -2316,6 +3018,19 @@ const schemaFields = [
 			grid-column: span 7;
 		}
 
+		/* As tall as the picture next to it. */
+		.visual-agents {
+			align-items: stretch;
+		}
+
+		.clients {
+			align-self: center;
+		}
+
+		.session {
+			align-content: space-between;
+		}
+
 		.cap-card--extend {
 			grid-column: span 5;
 		}
@@ -2333,19 +3048,8 @@ const schemaFields = [
 		}
 
 		.cap-card--secure .cap-visual {
-			min-height: 16rem;
-		}
-
-		.flow {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
-
-		.flow-step:nth-child(2)::after {
-			display: block;
-		}
-
-		.flow-step:nth-child(2) .flow-link {
-			display: grid;
+			padding-block: 3rem;
+			padding-inline-start: 1.5rem;
 		}
 	}
 
@@ -2365,105 +3069,149 @@ const schemaFields = [
 			padding: var(--spacing-lg);
 		}
 
-		.visual-familiar {
-			padding-bottom: 0;
-		}
-
-		.flow {
-			padding: var(--spacing-lg);
-		}
-
-		/* Steps stack here, so panels no longer need a shared height. */
-		.flow-panel {
-			height: auto;
-		}
-
-		.site {
-			padding-bottom: 0.75rem;
-		}
-
+		/* One line on phones from 360px wide. */
 		.cap-title--anchor {
-			font-size: 1.625rem;
+			font-size: clamp(1.375rem, 6.4vw, 1.625rem);
 		}
+	}
 
-		.visual-editorial {
+	/* ---------- Narrow pictures ---------- */
+
+	@container (max-width: 37rem) {
+		.cap-card--editorial .visual-editorial {
 			flex-direction: column;
 			align-items: stretch;
+			gap: 1.25rem;
+			padding-bottom: var(--spacing-xl);
 		}
 
-		.timeline,
-		.clients {
+		.history {
+			width: auto;
+		}
+
+		.history-item {
+			height: 3.125rem;
+		}
+
+		.publish {
+			max-width: none;
+			flex: none;
+		}
+
+		.publish::before {
 			display: none;
+		}
+
+		/* The picker takes its button's place in the panel. */
+		.publish-schedule {
+			display: none;
+		}
+
+		.picker {
+			position: static;
+			width: auto;
+			margin: 0 1rem 1rem;
+			background: none;
+			box-shadow: 0 0 0 1px var(--cap-line);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+		}
+
+		/* The client list turns into a row above the session: Claude keeps its
+		   name, the others keep their marks. */
+		.visual-agents {
+			--agents-gap: 1.25rem;
+			flex-direction: column;
+			align-items: stretch;
+			justify-content: flex-start;
+		}
+
+		.clients {
+			display: flex;
+			width: auto;
+			align-items: center;
+			align-self: auto;
+		}
+
+		.client.is-active {
+			order: -1;
+			margin-inline-end: 0.25rem;
+		}
+
+		.client:not(.is-active) span:last-child {
+			display: none;
+		}
+
+		.client.is-active::after {
+			inset-block-start: calc(100% + 4px);
+			inset-inline-start: 1.125rem;
+			width: 1px;
+			height: calc(var(--agents-gap) - 8px);
 		}
 
 		.session {
 			width: 100%;
+			max-width: none;
+			flex: 0 0 auto;
 		}
 
-		.publish {
-			width: 100%;
+		/* Hug the wrapped request, so it still reads as sent from the right. */
+		.session-ask {
+			max-width: 12.5rem;
 		}
 
-		/* The green checks already say "complete"; the pill doesn't fit here. */
-		.import-card {
-			width: 12.5rem;
-			margin-inline-start: -4.75rem;
+		/* The plugin's isolate sits under its dialog. */
+		.secure {
+			grid-template-columns: minmax(0, 28rem);
+			gap: 2.25rem;
 		}
 
-		.import-card .ui-pill {
-			display: none;
-		}
-
-		.visual-secure {
-			flex-direction: column;
-			align-items: stretch;
-		}
-
-		.consent,
-		.isolate {
-			width: 100%;
-		}
-
-		/* Keep the plugin name and file visible in the narrow code window. */
-		.ui-file-root {
-			display: none;
-		}
-	}
-
-	/* Narrow phones: side by side, the import card would cut the sidebar's
-	   labels mid-word. The sidebar spans the stage and keeps only its
-	   Content items, and the card stacks in front of the empty space below
-	   them, inset evenly. */
-	@media (max-width: 419.98px) {
-		.visual-familiar {
-			height: 20.75rem;
-			padding-inline: var(--spacing-md);
-		}
-
-		.admin-nav {
-			width: 100%;
-		}
-
-		.admin-section + .admin-section {
-			display: none;
-		}
-
-		.import-card {
-			position: absolute;
-			inset-block-start: 12rem;
-			inset-inline: calc(var(--spacing-md) + 0.75rem);
-			width: auto;
+		.sandbox {
+			--entry: 50%;
 			margin: 0;
 		}
 
-		.import-file {
+		.sandbox-trace {
 			display: none;
+		}
+
+		.isolate::before {
+			position: absolute;
+			inset-block-end: calc(100% + 5px);
+			inset-inline-start: 50%;
+			height: calc(2.25rem - 7px);
+			border-inline-start: 1px solid var(--color-primary);
+			content: "";
 		}
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.editor-caret {
-			animation: none;
+	@container (max-width: 23.1rem) {
+		.publish-bar .ui-btn {
+			padding-inline: 0.625rem;
+			font-size: 0.6875rem;
+		}
+
+		.client:not(.is-active) {
+			padding-inline: 0.4375rem;
+		}
+
+		/* Each tool name moves under its step, so none is cut short. */
+		.session-step {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			row-gap: 0.125rem;
+		}
+
+		.session-tool {
+			grid-column: 2;
+			margin-inline-start: 0;
+		}
+	}
+
+	/* No room for the link's icon next to the button. */
+	@container (max-width: 18.5rem) {
+		.publish-link svg {
+			display: none;
 		}
 	}
 </style>
