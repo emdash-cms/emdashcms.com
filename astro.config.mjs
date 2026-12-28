@@ -7,9 +7,11 @@ import icon from "astro-iconset";
 import { defineConfig, fontProviders } from "astro/config";
 import emdash from "emdash/astro";
 
-// Workers Builds sets WORKERS_CI_BRANCH. Builds of other branches become Worker Previews.
-const { WORKERS_CI_BRANCH } = process.env;
-const isPreviewBuild = !!WORKERS_CI_BRANCH && WORKERS_CI_BRANCH !== "main";
+// Preview builds: `cf previews deploy` sets CLOUDFLARE_PREVIEW_BUILD, and Workers Builds
+// sets WORKERS_CI_BRANCH to a branch other than main.
+const { CLOUDFLARE_PREVIEW_BUILD, WORKERS_CI_BRANCH } = process.env;
+const isPreviewBuild =
+	CLOUDFLARE_PREVIEW_BUILD === "true" || (!!WORKERS_CI_BRANCH && WORKERS_CI_BRANCH !== "main");
 
 export default defineConfig({
 	site: "https://emdashcms.com",
@@ -74,10 +76,10 @@ export default defineConfig({
 			// than on the first request; pending migrations make the site answer 503.
 			migrations: { runtime: "check" },
 			storage: r2({ binding: "MEDIA" }),
-			// Real-time co-editing. Rooms run in the EMDASH_ROOMS Durable Object (wrangler.jsonc).
+			// Real-time co-editing. Rooms run in the EMDASH_ROOMS Durable Object (cloudflare.config.ts).
 			coEditing: true,
 			// Cloudflare Access for admin UI auth.
-			// AUD is read at runtime from CF_ACCESS_AUDIENCE (wrangler secret).
+			// AUD is read at runtime from CF_ACCESS_AUDIENCE (a Worker secret).
 			// MCP + OAuth paths are bypassed by a separate Access app so EmDash's
 			// own OAuth flow remains intact.
 			auth: access({
