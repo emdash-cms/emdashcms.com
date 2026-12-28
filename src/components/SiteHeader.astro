@@ -1,4 +1,5 @@
 ---
+import { Icon } from "astro-iconset/components";
 import { sanitizeHref } from "emdash";
 import NavMenuLink from "./NavMenuLink.astro";
 import { COMMUNITY_LINKS, SOCIAL_ICON_PATHS, getSocialType } from "./social";
@@ -208,6 +209,15 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 							<div class="nav-dropdown-panel" id="nav-community-panel">
 								<div class="menu-card">
 									<ul class="menu-list">
+										<li>
+											<NavMenuLink
+												href="/team"
+												label="Team"
+												description="Meet the people behind EmDash"
+												icon="ph:users-three"
+												closes="dropdown"
+											/>
+										</li>
 										{COMMUNITY_LINKS.map((link) => (
 											<li>
 												<NavMenuLink
@@ -267,6 +277,12 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 						<div class="community-row">
 							<p class="menu-heading" id="nav-mobile-community">Community</p>
 							<ul class="community-list" aria-labelledby="nav-mobile-community">
+								<li>
+									<a class="community-link" href="/team" data-menu-close>
+										<Icon name="ph:users-three" size={16} aria-hidden="true" />
+										Team
+									</a>
+								</li>
 								{COMMUNITY_LINKS.map((link) => (
 									<li>
 										<a

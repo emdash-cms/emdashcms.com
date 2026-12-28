@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 
 export const prerender = false;
 
-const routes = ["/", "/blog", "/blog/tags", "/showcase"];
+const routes = ["/", "/blog", "/blog/tags", "/showcase", "/team"];
 
 export const GET: APIRoute = ({ site }) => {
 	const siteUrl = site ?? new URL("https://emdashcms.com/");
