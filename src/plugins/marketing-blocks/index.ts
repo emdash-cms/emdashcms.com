@@ -77,7 +77,6 @@ const definition: PluginDefinition = {
 						label: "Agent starter prompt (optional)",
 						multiline: true,
 					},
-					{ type: "toggle", action_id: "centered", label: "Center the layout" },
 				],
 			},
 

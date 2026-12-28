@@ -44,6 +44,15 @@ function getRel(item: MenuItem) {
 	return getTarget(item) === "_blank" ? "noreferrer" : undefined;
 }
 
+function getCurrent(url?: string | null) {
+	if (!url?.startsWith("/")) return undefined;
+	const target = url.replace(/\/+$/, "");
+	if (!target) return undefined;
+	const path = Astro.url.pathname.replace(/\/+$/, "");
+	if (path === target) return "page";
+	return path.startsWith(`${target}/`) ? "true" : undefined;
+}
+
 function isGitHubItem(item: MenuItem) {
 	return getSocialType(item.label, item.url) === "github";
 }
@@ -161,7 +170,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 								</svg>
 							</button>
 							<div class="nav-dropdown-panel" id="nav-product-panel">
-								<div class="menu-card">
+								<div class="menu-card menu-card--grid">
 									<ul class="menu-list">
 										{productLinks.map((item) => (
 											<li>
@@ -169,6 +178,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 													href={item.url}
 													label={item.label}
 													description={item.description}
+													current={getCurrent(item.url)}
 													target={getTarget(item)}
 													rel={getRel(item)}
 													icon={item.icon}
@@ -185,6 +195,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 								<a
 									class="nav-link"
 									href={item.url}
+									aria-current={getCurrent(item.url)}
 									target={getTarget(item)}
 									rel={getRel(item)}
 								>
@@ -238,6 +249,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 										href={item.url}
 										label={item.label}
 										description={item.description}
+										current={getCurrent(item.url)}
 										target={getTarget(item)}
 										rel={getRel(item)}
 										icon={item.icon}
@@ -253,6 +265,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 									<li>
 										<a
 											href={item.url}
+											aria-current={getCurrent(item.url)}
 											target={getTarget(item)}
 											rel={getRel(item)}
 											data-menu-close
@@ -332,7 +345,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 		};
 
 		const updateScrolled = () => {
-			header.dataset.scrolled = window.scrollY > 50 ? "true" : "false";
+			header.dataset.scrolled = window.scrollY > 4 ? "true" : "false";
 		};
 
 		// Desktop dropdowns follow the disclosure pattern: a button toggles a
@@ -411,6 +424,11 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 			setOpen(nav.dataset.state !== "active");
 		});
 
+		// The open phone menu covers the page, so tabbing past its end closes it.
+		nav.addEventListener("focusout", (event) => {
+			if (event.relatedTarget && !nav.contains(event.relatedTarget)) setOpen(false);
+		});
+
 		document.querySelectorAll("[data-menu-close]").forEach((item) => {
 			item.addEventListener("click", () => setOpen(false));
 		});
@@ -429,7 +447,9 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 				if (hadFocus) openDropdown.trigger.focus();
 				return;
 			}
+			const hadFocus = nav.dataset.state === "active" && nav.contains(document.activeElement);
 			setOpen(false);
+			if (hadFocus) toggle.focus();
 		});
 
 		updateScrolled();
@@ -446,39 +466,39 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 		pointer-events: none;
 	}
 
+	/*
+	 * One bar across the window. Its contents keep the page's own edges, so
+	 * nothing moves on scroll: the bar only gains a surface and a rule.
+	 */
 	.site-nav {
+		--nav-text: color-mix(in srgb, var(--color-text) 72%, transparent);
+		position: relative;
 		pointer-events: auto;
+	}
+
+	.site-nav::before {
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		background: color-mix(in srgb, var(--color-bg) 50%, var(--color-surface));
+		background: color-mix(in srgb, color-mix(in srgb, var(--color-bg) 50%, var(--color-surface)) 93%, transparent);
+		border-bottom: 1px solid var(--color-border);
+		opacity: 0;
+		backdrop-filter: blur(16px) saturate(1.4);
+		transition: opacity var(--transition-base);
+		content: "";
+	}
+
+	.site-header[data-scrolled="true"] .site-nav::before,
+	.site-nav[data-state="active"]::before {
+		opacity: 1;
 	}
 
 	.site-nav-shell {
 		width: 100%;
 		max-width: var(--wide-width);
-		margin: 8px auto 0;
+		margin: 0 auto;
 		padding: 0 var(--spacing-lg);
-		border: 1px solid transparent;
-		border-radius: 0;
-		transition:
-			width var(--transition-slow),
-			max-width var(--transition-slow),
-			padding var(--transition-slow),
-			border-color var(--transition-slow),
-			border-radius var(--transition-slow),
-			background var(--transition-slow),
-			box-shadow var(--transition-slow),
-			backdrop-filter var(--transition-slow);
-	}
-
-	.site-header[data-scrolled="true"] .site-nav-shell,
-	.site-nav[data-state="active"] .site-nav-shell {
-		width: calc(100% - 16px);
-		max-width: 920px;
-		padding: 0 var(--spacing-md);
-		border-color: var(--color-border);
-		border-radius: 18px;
-		background: var(--color-surface);
-		background: color-mix(in srgb, var(--color-surface) 78%, transparent);
-		box-shadow: var(--shadow-lg);
-		backdrop-filter: blur(16px);
 	}
 
 	.site-nav-inner {
@@ -487,13 +507,12 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: var(--spacing-lg);
-		padding: 12px 0;
 	}
 
 	.site-brand-row {
 		display: flex;
 		width: 100%;
+		height: var(--site-header-height);
 		align-items: center;
 		justify-content: space-between;
 	}
@@ -505,7 +524,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 	}
 
 	.site-logo-img {
-		height: clamp(28px, 3vw, 32px);
+		height: 28px;
 		width: auto;
 		display: block;
 	}
@@ -596,9 +615,11 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 		display: block;
 		font-size: var(--font-size-sm);
 		font-weight: 500;
-		color: var(--color-muted);
+		color: var(--nav-text);
 	}
 
+	.nav-link[aria-current],
+	.nav-mobile-list a[aria-current],
 	.nav-link:hover,
 	.nav-mobile-list a:hover {
 		color: var(--color-text);
@@ -661,7 +682,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 		top: 100%;
 		left: 50%;
 		z-index: 1;
-		padding-top: 22px;
+		padding-top: 24px;
 		opacity: 0;
 		visibility: hidden;
 		transform: translate(-50%, -4px) scale(0.98);
@@ -684,14 +705,32 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 	}
 
 	.menu-card {
-		width: 320px;
-		padding: 10px;
+		width: 308px;
+		overflow: hidden;
+		padding: 6px;
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
-		border-radius: 18px;
+		border-radius: 16px;
 		box-shadow:
-			0 24px 48px -24px rgba(0, 0, 0, 0.24),
-			var(--shadow-lg);
+			0 1px 2px rgb(0 0 0 / 0.04),
+			0 24px 48px -16px rgb(0 0 0 / 0.22);
+	}
+
+	/* Two by two, ruled like the hero's grid. */
+	.menu-card--grid {
+		width: 584px;
+		padding: 0;
+	}
+
+	.menu-card--grid .menu-list {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1px;
+		background: var(--color-border);
+	}
+
+	.menu-card--grid li {
+		padding: 6px;
+		background: var(--color-surface);
 	}
 
 	.menu-heading {
@@ -711,8 +750,8 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 	.community-row {
 		display: grid;
 		gap: var(--spacing-sm);
-		margin-top: var(--spacing-lg);
-		padding-top: var(--spacing-md);
+		margin-top: var(--spacing-sm);
+		padding-top: var(--spacing-lg);
 		border-top: 1px solid var(--color-border);
 	}
 
@@ -731,9 +770,9 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		min-height: 32px;
+		min-height: 40px;
 		padding: 6px 8px;
-		font-size: 0.8125rem;
+		font-size: var(--font-size-sm);
 		font-weight: 500;
 		line-height: 1.4;
 		color: var(--color-muted);
@@ -753,15 +792,34 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 		height: 15px;
 	}
 
+	/* On phones the menu is a sheet under the bar, not a card inside one. */
 	.nav-panel {
-		display: block;
-		width: 100%;
-		margin-bottom: var(--spacing-md);
+		position: absolute;
+		top: 100%;
+		right: calc(-1 * var(--spacing-lg));
+		left: calc(-1 * var(--spacing-lg));
+		height: calc(100dvh - var(--site-header-height));
+		flex-direction: column;
+		justify-content: space-between;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		padding: var(--spacing-lg);
-		background: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: 24px;
-		box-shadow: var(--shadow-xl);
+		background: color-mix(in srgb, var(--color-bg) 50%, var(--color-surface));
+	}
+
+	:global(html:not(.js)) .nav-panel {
+		position: static;
+		height: auto;
+	}
+
+	@media (max-width: 959px) {
+		:global(html:not(.js)) .site-header {
+			position: relative;
+		}
+
+		:global(html:has(.site-nav[data-state="active"])) {
+			overflow: hidden;
+		}
 	}
 
 	:global(html.js) .nav-panel {
@@ -769,7 +827,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 	}
 
 	:global(html.js) .site-nav[data-state="active"] .nav-panel {
-		display: block;
+		display: flex;
 	}
 
 	.nav-mobile-links {
@@ -782,31 +840,34 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 
 	.nav-mobile-list {
 		display: grid;
-		gap: var(--spacing-lg);
-		padding-top: var(--spacing-lg);
+		padding-top: var(--spacing-sm);
 		border-top: 1px solid var(--color-border);
 	}
 
 	.nav-mobile-list a {
-		font-size: var(--font-size-base);
+		padding: 0.625rem 0;
+		color: var(--color-text);
+		font-size: var(--font-size-lg);
+		letter-spacing: -0.01em;
 		transition: color var(--transition-fast);
 	}
 
 	.nav-actions {
 		display: flex;
 		width: 100%;
-		flex-direction: column;
 		gap: var(--spacing-sm);
 	}
 
 	.nav-action {
+		flex: 1;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		gap: 6px;
-		min-height: 36px;
-		padding: 8px 12px;
-		font-size: var(--font-size-sm);
+		min-height: 44px;
+		padding: 0 14px;
+		font-size: var(--font-size-base);
+		font-variant-numeric: tabular-nums;
 		font-weight: 500;
 		line-height: 1.35;
 		border-radius: var(--button-radius);
@@ -822,7 +883,7 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 
 	.nav-action--github {
 		color: var(--color-text);
-		background: transparent;
+		background: var(--button-secondary-bg);
 	}
 
 	.nav-action--github:hover {
@@ -835,31 +896,25 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 		color: color-mix(in srgb, var(--color-text) 48%, transparent);
 	}
 
+	/* Neutral, so the hero's own button is the one orange action on screen. */
 	.nav-action--primary {
-		color: var(--button-primary-fg);
-		background: var(--button-primary-bg);
+		color: var(--color-bg);
+		background: var(--color-text);
 	}
 
 	.nav-action--primary:hover {
-		background: var(--button-primary-bg-hover);
+		background: color-mix(in srgb, var(--color-text) 86%, var(--color-bg));
 	}
 
 	@media (min-width: 640px) {
 		.nav-mobile-products {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
-
-		.nav-actions {
-			flex-direction: row;
-			justify-content: flex-end;
-		}
 	}
 
 	@media (min-width: 960px) {
 		.site-nav-inner {
 			flex-wrap: nowrap;
-			gap: 0;
-			padding: 14px 0;
 		}
 
 		.site-brand-row {
@@ -889,29 +944,34 @@ const topNavItems = navItems.filter((item) => !communityTypes.has(getSocialType(
 		.nav-panel,
 		:global(html.js) .nav-panel,
 		:global(html.js) .site-nav[data-state="active"] .nav-panel {
+			position: static;
 			display: flex;
-			width: fit-content;
-			margin: 0;
+			height: auto;
+			overflow: visible;
 			padding: 0;
 			background: transparent;
-			border: 0;
-			border-radius: 0;
-			box-shadow: none;
 		}
 
 		.nav-actions {
 			width: auto;
 			align-items: center;
-			gap: var(--spacing-sm);
+			gap: 4px;
 		}
 
-		.site-header[data-scrolled="true"] .site-nav-shell {
-			padding: 0 var(--spacing-md);
+		.nav-action {
+			flex: none;
+			min-height: 34px;
+			padding: 0 12px;
+			font-size: var(--font-size-sm);
+		}
+
+		.nav-action--github {
+			background: transparent;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.site-nav-shell,
+		.site-nav::before,
 		.nav-toggle,
 		.nav-toggle-icon,
 		.nav-action,

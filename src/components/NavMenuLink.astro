@@ -6,6 +6,7 @@ interface Props {
 	href: string;
 	label: string;
 	description: string;
+	current?: "page" | "true";
 	target?: string;
 	rel?: string;
 	/** astro-iconset name, e.g. "ph:sparkle". */
@@ -16,12 +17,13 @@ interface Props {
 	closes: "dropdown" | "menu";
 }
 
-const { href, label, description, target, rel, icon, social, closes } = Astro.props;
+const { href, label, description, current, target, rel, icon, social, closes } = Astro.props;
 ---
 
 <a
 	class="menu-link"
 	href={href}
+	aria-current={current}
 	target={target}
 	rel={rel}
 	data-dropdown-close={closes === "dropdown" ? "" : undefined}
@@ -48,11 +50,12 @@ const { href, label, description, target, rel, icon, social, closes } = Astro.pr
 		align-items: flex-start;
 		gap: 12px;
 		padding: 10px;
-		border-radius: 12px;
+		border-radius: 10px;
 		transition: background var(--transition-fast);
 	}
 
-	.menu-link:hover {
+	.menu-link:hover,
+	.menu-link[aria-current] {
 		background: var(--button-secondary-bg);
 	}
 
@@ -63,10 +66,9 @@ const { href, label, description, target, rel, icon, social, closes } = Astro.pr
 		height: 32px;
 		align-items: center;
 		justify-content: center;
-		color: var(--color-text);
-		background: var(--color-bg);
-		border: 1px solid var(--color-border);
-		border-radius: 9px;
+		color: color-mix(in srgb, var(--color-text) 72%, transparent);
+		background: var(--button-secondary-bg);
+		border-radius: 8px;
 		transition: color var(--transition-fast);
 	}
 

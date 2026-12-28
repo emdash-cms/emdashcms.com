@@ -3,22 +3,23 @@ import AgentLogos from "./AgentLogos.astro";
 
 interface Props {
 	prompt: string;
+	label?: string;
 }
 
-const { prompt } = Astro.props;
+const { prompt, label = "Copy prompt" } = Astro.props;
 ---
 
 <div class="copy-prompt">
 	<button
 		type="button"
 		class="copy-prompt-button"
-		aria-label="Copy a prompt to build an EmDash site with your agent"
+		aria-label={`${label}: copy a prompt to build an EmDash site`}
 		data-copy-prompt-button
 		data-prompt={prompt}
 	>
 		<AgentLogos />
 		<span class="copy-prompt-labels" data-copy-prompt-labels aria-hidden="true">
-			<span class="copy-prompt-label copy-prompt-label--default" data-copy-prompt-label-default>Copy prompt</span>
+			<span class="copy-prompt-label copy-prompt-label--default" data-copy-prompt-label-default>{label}</span>
 			<span class="copy-prompt-label" data-copy-prompt-label-copied>Copied</span>
 			<span class="copy-prompt-label" data-copy-prompt-label-failed>Try again</span>
 		</span>
@@ -31,7 +32,6 @@ const { prompt } = Astro.props;
 		const status = button.parentElement?.querySelector<HTMLElement>("[data-copy-prompt-status]");
 		if (!status) return;
 		const feedback = button.closest("[data-copy-prompt-root]")?.querySelector<HTMLElement>("[data-copy-prompt-feedback]");
-		const preview = feedback?.querySelector<HTMLElement>("[data-copy-prompt-preview]");
 		const copied = feedback?.querySelector<HTMLElement>("[data-copy-prompt-copied]");
 		const failed = feedback?.querySelector<HTMLElement>("[data-copy-prompt-failed]");
 		const manualPrompt = feedback?.querySelector<HTMLInputElement>("[data-copy-prompt-manual]");
@@ -39,8 +39,6 @@ const { prompt } = Astro.props;
 		const defaultLabel = button.querySelector<HTMLElement>("[data-copy-prompt-label-default]");
 		const copiedLabel = button.querySelector<HTMLElement>("[data-copy-prompt-label-copied]");
 		const failedLabel = button.querySelector<HTMLElement>("[data-copy-prompt-label-failed]");
-		let hovered = false;
-		let keyboardFocused = false;
 		let copyState: "idle" | "copied" | "failed" = "idle";
 		const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const shown = new WeakMap<HTMLElement, boolean>();
@@ -80,15 +78,17 @@ const { prompt } = Astro.props;
 				}, 200));
 			}
 
-			if (element === preview || element === failed) element.setAttribute("aria-hidden", String(!visible));
-			if (element === failed) element.inert = !visible;
+			if (element === failed) {
+				element.setAttribute("aria-hidden", String(!visible));
+				element.inert = !visible;
+			}
 		};
 		const resizeActiveLabel = () => {
 			const activeLabel = copyState === "copied" ? copiedLabel : copyState === "failed" ? failedLabel : defaultLabel;
 			if (labels && activeLabel) labels.style.inlineSize = `${activeLabel.scrollWidth}px`;
 		};
 		const updateFeedback = () => {
-			show(preview, copyState === "idle" && (hovered || keyboardFocused), 40);
+			if (feedback) feedback.dataset.state = copyState;
 			show(copied, copyState === "copied", 40);
 			show(failed, copyState === "failed", 40);
 			show(defaultLabel, copyState === "idle");
@@ -99,29 +99,26 @@ const { prompt } = Astro.props;
 		resizeActiveLabel();
 		void document.fonts?.ready.then(resizeActiveLabel);
 
-		button.addEventListener("pointerenter", () => {
-			hovered = true;
+		const reset = () => {
+			copyState = "idle";
+			status.textContent = "";
 			updateFeedback();
+		};
+		// The manual field covers the hero's command, so it goes once it's left.
+		// Switching windows also blurs it, but leaves it the active element.
+		manualPrompt?.addEventListener("blur", () => {
+			if (copyState === "failed" && document.activeElement !== manualPrompt) reset();
 		});
-		button.addEventListener("pointerleave", () => {
-			hovered = false;
-			updateFeedback();
-		});
-		button.addEventListener("focus", () => {
-			keyboardFocused = button.matches(":focus-visible");
-			updateFeedback();
-		});
-		button.addEventListener("blur", () => {
-			keyboardFocused = false;
-			updateFeedback();
+		manualPrompt?.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") button.focus();
+			// Bring the command back before focus moves, so Tab can reach it.
+			if (event.key === "Tab" && feedback) feedback.dataset.state = "idle";
 		});
 
 		let resetTimer: number | undefined;
 		button.addEventListener("click", async () => {
 			window.clearTimeout(resetTimer);
-			status.textContent = "";
-			copyState = "idle";
-			updateFeedback();
+			reset();
 
 			try {
 				const prompt = button.dataset.prompt;
@@ -140,11 +137,7 @@ const { prompt } = Astro.props;
 				return;
 			}
 
-			resetTimer = window.setTimeout(() => {
-				copyState = "idle";
-				status.textContent = "";
-				updateFeedback();
-			}, 4000);
+			resetTimer = window.setTimeout(reset, 4000);
 		});
 	});
 </script>
@@ -168,9 +161,7 @@ const { prompt } = Astro.props;
 		background: var(--color-text);
 		border: 0;
 		border-radius: var(--button-radius);
-		box-shadow:
-			0 0 0 1px var(--color-text),
-			0 1px 3px rgba(0, 0, 0, 0.12);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 14%, transparent);
 		font: inherit;
 		font-size: var(--font-size-base);
 		font-weight: 500;
@@ -180,6 +171,11 @@ const { prompt } = Astro.props;
 
 	.copy-prompt-button:hover {
 		background: color-mix(in srgb, var(--color-text) 86%, var(--color-bg));
+	}
+
+	.copy-prompt-button:focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
 	}
 
 	.copy-prompt-labels {
@@ -215,7 +211,7 @@ const { prompt } = Astro.props;
 	:global(:root.dark) .copy-prompt-button {
 		color: var(--color-text);
 		background: var(--color-bg);
-		box-shadow: 0 0 0 1px var(--color-border);
+		box-shadow: inset 0 0 0 1px var(--color-border);
 	}
 
 	:global(:root.dark) .copy-prompt-button:hover {
@@ -226,7 +222,7 @@ const { prompt } = Astro.props;
 		:global(:root:not(.light)) .copy-prompt-button {
 			color: var(--color-text);
 			background: var(--color-bg);
-			box-shadow: 0 0 0 1px var(--color-border);
+			box-shadow: inset 0 0 0 1px var(--color-border);
 		}
 
 		:global(:root:not(.light)) .copy-prompt-button:hover {
