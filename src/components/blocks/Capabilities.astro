@@ -218,6 +218,8 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		</header>
 
 		<div class="cap-grid">
+			<div class="cap-shine" aria-hidden="true" data-shine></div>
+
 			{/* 1. Astro foundation: the anchor. */}
 			<div class="cap-card cap-card--anchor">
 				<div class="cap-copy cap-copy--anchor">
@@ -368,11 +370,11 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 						</div>
 						<div class="publish-versions">
 							<div class="publish-row">
-								<svg class="ph publish-icon publish-icon--live" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.checkCircle} />
+								<svg class="ph publish-icon--live" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.checkCircle} />
 								<p><strong>Live version</strong><span>Visitors still see the published version</span></p>
 							</div>
 							<div class="publish-row">
-								<svg class="ph publish-icon publish-icon--draft" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.arrowsClockwise} />
+								<svg class="ph publish-icon--draft" viewBox="0 0 256 256" aria-hidden="true" set:html={ph.arrowsClockwise} />
 								<p>
 									<strong>Draft changes</strong>
 									<span>Scheduled for <span data-schedule-day>Jun 1</span>, 9:00 AM</span>
@@ -577,6 +579,23 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 
 	const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+	// The light behind the cards follows the pointer, also when the page scrolls under it.
+	document.querySelectorAll<HTMLElement>("[data-shine]").forEach((shine) => {
+		let pointer: PointerEvent | undefined;
+		const follow = () => {
+			if (!pointer) return;
+			const { left, top } = shine.getBoundingClientRect();
+			shine.style.setProperty("--x", `${pointer.clientX - left}px`);
+			shine.style.setProperty("--y", `${pointer.clientY - top}px`);
+		};
+		shine.parentElement?.addEventListener("pointermove", (event) => {
+			pointer = event;
+			follow();
+		});
+		shine.parentElement?.addEventListener("pointerleave", () => (pointer = undefined));
+		window.addEventListener("scroll", follow, { passive: true });
+	});
+
 	function swapText(element: HTMLElement, text: string) {
 		if (element.textContent === text) return;
 		element.textContent = text;
@@ -674,37 +693,109 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 
 <style>
 	.capabilities {
-		--cap-muted: color-mix(in srgb, var(--color-text) 64%, transparent);
+		--cap-muted: color-mix(in srgb, var(--color-text) 68%, transparent);
 		--cap-subtle: color-mix(in srgb, var(--color-text) 52%, transparent);
 		--cap-line: color-mix(in srgb, var(--color-text) 9%, transparent);
 		--cap-skeleton: color-mix(in srgb, var(--color-text) 8%, transparent);
 		--cap-card-border: var(--color-border);
-		--cap-card-ring: var(--border-faint);
+		/* Clear, like glass: light behind a card or a window comes through its rim. */
+		--cap-card-ring: color-mix(in srgb, var(--color-text) 8%, transparent);
+		/* A card is lit from above: bright behind its copy, a step down where its picture stands. */
+		--cap-card-bg: linear-gradient(
+			var(--color-surface) 35%,
+			color-mix(in srgb, var(--color-text) 4%, var(--color-surface))
+		);
+		--cap-shine: 0.5;
 		--cap-ui-bg: var(--color-surface);
+		--cap-ui-sheen: none;
+		--cap-ui-gloss: transparent;
 		--cap-ui-tint: color-mix(in srgb, var(--color-text) 5%, transparent);
 		--cap-ui-border: color-mix(in srgb, var(--color-text) 10%, transparent);
 		--cap-ui-shadow:
-			0 1px 2px rgba(0, 0, 0, 0.04),
-			0 10px 24px -14px rgba(0, 0, 0, 0.18);
+			0 1px 1px rgb(0 0 0 / 0.04),
+			0 6px 10px -4px rgb(0 0 0 / 0.06),
+			0 28px 40px -20px rgb(0 0 0 / 0.18);
+		/* The light in the pictures: orange, golden where it fades. */
+		--cap-glow: #ffab5e;
+		--cap-light: radial-gradient(closest-side, var(--color-primary), var(--cap-glow));
+		--cap-lit:
+			0 0 0 4px var(--heat-12),
+			0 0 16px var(--heat-20),
+			0 0 44px 4px color-mix(in srgb, var(--cap-glow) 20%, transparent);
+		--cap-falloff: radial-gradient(
+			closest-side,
+			#000,
+			rgb(0 0 0 / 0.74) 20%,
+			rgb(0 0 0 / 0.42) 40%,
+			rgb(0 0 0 / 0.18) 60%,
+			rgb(0 0 0 / 0.05) 80%,
+			transparent
+		);
+		--cap-cta: linear-gradient(var(--color-primary), color-mix(in srgb, var(--color-primary) 92%, #000));
+		--cap-cta-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 0.22),
+			0 4px 10px -3px var(--heat-40);
 		--cap-trace: color-mix(in srgb, var(--color-text) 22%, var(--color-surface));
 		--cap-dot: color-mix(in srgb, var(--color-text) 13%, transparent);
-		--cap-code-bg: #161616;
+		--cap-code-bg: linear-gradient(#212121, #141414);
 		--cap-success: #1f9d55;
 		/* Brand orange darkened for small text on light surfaces (4.5:1). */
 		--cap-accent-text: color-mix(in srgb, var(--color-primary) 72%, #000);
 
+		position: relative;
+		isolation: isolate;
 		padding: var(--spacing-4xl) 0 var(--spacing-2xl);
 		background: color-mix(in srgb, var(--color-bg) 50%, var(--color-surface));
+	}
+
+	/* Right under the hero, its orange panel's light falls onto this section. Only
+	   scripts and styles may sit between the two. */
+	:global(.hero ~ .capabilities:not(.hero ~ :not(script, style, link) ~ .capabilities))::before {
+		--fade: linear-gradient(
+			#000,
+			rgb(0 0 0 / 0.55) 20%,
+			rgb(0 0 0 / 0.24) 45%,
+			rgb(0 0 0 / 0.07) 72%,
+			transparent
+		);
+		--sides: linear-gradient(
+			90deg,
+			transparent 2%,
+			rgb(0 0 0 / 0.5) 12%,
+			#000 26% 74%,
+			rgb(0 0 0 / 0.5) 88%,
+			transparent 98%
+		);
+		position: absolute;
+		z-index: -1;
+		inset: 0 max(var(--spacing-md), 50% - 36rem) auto;
+		height: 12rem;
+		background: linear-gradient(var(--color-primary), var(--cap-glow));
+		-webkit-mask-image: var(--fade), var(--sides);
+		mask-image: var(--fade), var(--sides);
+		-webkit-mask-composite: source-in;
+		mask-composite: intersect;
+		opacity: 0.14;
+		content: "";
+		pointer-events: none;
 	}
 
 	:global(:root.dark) .capabilities {
 		--cap-card-border: color-mix(in srgb, var(--color-bg) 90%, var(--color-text));
 		--cap-card-ring: color-mix(in srgb, var(--color-text) 5%, transparent);
+		--cap-card-bg: linear-gradient(
+			color-mix(in srgb, var(--color-text) 2%, var(--color-surface)),
+			color-mix(in srgb, var(--color-bg) 60%, var(--color-surface))
+		);
 		--cap-ui-bg: var(--color-surface-raised);
-		--cap-code-bg: var(--color-surface-raised);
+		--cap-ui-sheen: linear-gradient(rgb(255 255 255 / 0.03), transparent);
+		--cap-ui-gloss: rgb(255 255 255 / 0.07);
+		--cap-shine: 0.75;
+		--cap-code-bg: linear-gradient(#222, #171717);
 		--cap-ui-shadow:
-			0 1px 2px rgba(0, 0, 0, 0.3),
-			0 14px 28px -14px rgba(0, 0, 0, 0.7);
+			0 1px 1px rgb(0 0 0 / 0.3),
+			0 6px 10px -4px rgb(0 0 0 / 0.3),
+			0 28px 40px -20px rgb(0 0 0 / 0.8);
 		--cap-success: #4ade80;
 		--cap-accent-text: var(--color-primary);
 	}
@@ -713,11 +804,19 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		:global(:root:not(.light)) .capabilities {
 			--cap-card-border: color-mix(in srgb, var(--color-bg) 90%, var(--color-text));
 			--cap-card-ring: color-mix(in srgb, var(--color-text) 5%, transparent);
+			--cap-card-bg: linear-gradient(
+				color-mix(in srgb, var(--color-text) 2%, var(--color-surface)),
+				color-mix(in srgb, var(--color-bg) 60%, var(--color-surface))
+			);
 			--cap-ui-bg: var(--color-surface-raised);
-			--cap-code-bg: var(--color-surface-raised);
+			--cap-ui-sheen: linear-gradient(rgb(255 255 255 / 0.03), transparent);
+			--cap-ui-gloss: rgb(255 255 255 / 0.07);
+			--cap-shine: 0.75;
+			--cap-code-bg: linear-gradient(#222, #171717);
 			--cap-ui-shadow:
-				0 1px 2px rgba(0, 0, 0, 0.3),
-				0 14px 28px -14px rgba(0, 0, 0, 0.7);
+				0 1px 1px rgb(0 0 0 / 0.3),
+				0 6px 10px -4px rgb(0 0 0 / 0.3),
+				0 28px 40px -20px rgb(0 0 0 / 0.8);
 			--cap-success: #4ade80;
 			--cap-accent-text: var(--color-primary);
 		}
@@ -772,15 +871,49 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		font-size: var(--font-size-base);
 		line-height: 1.6;
 		overflow-wrap: break-word;
-		text-wrap: pretty;
+		text-wrap: balance;
 	}
 
 	/* ---------- Grid + cards ---------- */
 
 	.cap-grid {
+		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--spacing-md);
+	}
+
+	/* A light behind the cards that follows the pointer and comes through their glass
+	   rims. It stays out of sight until the script has placed it. */
+	.cap-shine {
+		position: absolute;
+		z-index: -1;
+		inset: -5px;
+		display: none;
+		overflow: hidden;
+		border-radius: 23px;
+		opacity: 0;
+		transition: opacity 400ms ease-out;
+	}
+
+	.cap-shine::before {
+		top: -16rem;
+		left: -16rem;
+		width: 32rem;
+		height: 32rem;
+		opacity: var(--cap-shine);
+		translate: var(--x, -32rem) var(--y, 0);
+		will-change: translate;
+	}
+
+	.cap-grid:hover > .cap-shine {
+		opacity: 1;
+	}
+
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.cap-shine {
+			display: block;
+		}
 	}
 
 	.cap-card {
@@ -789,12 +922,107 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		min-width: 0;
 		flex-direction: column;
 		overflow: hidden;
-		background: var(--color-surface);
+		background: var(--cap-card-bg);
 		border: 1px solid var(--cap-card-border);
 		border-radius: 18px;
 		box-shadow:
 			0 0 0 4px var(--cap-card-ring),
 			var(--shadow-sm);
+	}
+
+	/* A window's light, where its story comes in. It shines from behind, through a mask
+	   that falls off like a blur without the cost of one, and it runs along the
+	   window's glass rim. */
+	.cap-shine::before,
+	.import::before,
+	.skin--page::before,
+	.sandbox::after {
+		position: absolute;
+		z-index: -1;
+		background: var(--cap-light);
+		-webkit-mask-image: var(--cap-falloff);
+		mask-image: var(--cap-falloff);
+		content: "";
+		pointer-events: none;
+	}
+
+	.import::before,
+	.skin--page::before,
+	.sandbox::after {
+		inset-block-start: -4.5rem;
+		inset-inline-start: calc(var(--entry) - var(--reach));
+		width: calc(2 * var(--reach));
+		height: 9rem;
+		opacity: calc(0.22 * var(--lit, 1));
+	}
+
+	.import::after,
+	.skin--page::after,
+	.isolate::after {
+		position: absolute;
+		inset: -5px;
+		padding: 5px;
+		background: radial-gradient(12rem at var(--entry) 0, var(--color-primary), transparent);
+		border-radius: 20px;
+		-webkit-mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		-webkit-mask-composite: xor;
+		mask-composite: exclude;
+		opacity: calc(0.45 * var(--lit, 1));
+		content: "";
+		pointer-events: none;
+	}
+
+	:global([dir="rtl"]) :is(.import, .isolate)::after {
+		scale: -1 1;
+	}
+
+	:global([dir="rtl"]) .session-result {
+		--start: 100%;
+	}
+
+	/* It's brighter under the pointer. */
+	@media (hover: hover) {
+		.cap-card:hover {
+			--lit: 1.5;
+		}
+
+		.import::before,
+		.import::after,
+		.skin--page::before,
+		.skin--page::after,
+		.isolate::after {
+			transition: opacity 400ms ease-out;
+		}
+	}
+
+	.steps-stage,
+	.cap-visual {
+		isolation: isolate;
+	}
+
+	/* These pictures stack where they're narrow for their text: on a phone, but also in
+	   a desktop column when the reader's text is larger. */
+	.cap-card--anchor,
+	.cap-card--editorial,
+	.cap-card--agents,
+	.visual-secure {
+		container-type: inline-size;
+	}
+
+	/* The draft and the client in use: a lit rim all around. Forced colors drop it and
+	   show the outline. */
+	.history-item.is-current,
+	.client.is-active {
+		background: var(--cap-ui-bg);
+		box-shadow:
+			0 0 0 1px var(--heat-40),
+			var(--cap-lit);
+		outline: 1px solid transparent;
 	}
 
 	.cap-copy {
@@ -837,21 +1065,29 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 	/* A window: the card's double border again, one size down. */
 	.ui {
 		position: relative;
-		background: var(--cap-ui-bg);
+		background: var(--cap-ui-sheen) border-box var(--cap-ui-bg);
 		border: 1px solid var(--cap-ui-border);
 		border-radius: 16px;
 		box-shadow:
+			inset 0 1px 0 var(--cap-ui-gloss),
 			0 0 0 4px var(--cap-card-ring),
 			var(--cap-ui-shadow);
 		font-size: 0.8125rem;
 		line-height: 1.35;
 	}
 
+	/* Frosted glass: what it covers shows through, out of focus. */
 	.ui--popover {
+		background: color-mix(in srgb, var(--cap-ui-bg) 78%, transparent);
 		border-radius: 14px;
 		box-shadow:
+			inset 0 1px 0 var(--cap-ui-gloss),
 			0 0 0 1px var(--cap-line),
-			0 18px 36px -16px rgb(0 0 0 / 0.35);
+			0 2px 4px rgb(0 0 0 / 0.05),
+			0 12px 20px -8px rgb(0 0 0 / 0.12),
+			0 32px 48px -20px rgb(0 0 0 / 0.3);
+		-webkit-backdrop-filter: blur(14px) saturate(1.5);
+		backdrop-filter: blur(14px) saturate(1.5);
 	}
 
 	.ui p {
@@ -870,18 +1106,28 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 
 	.ui-btn {
 		display: inline-flex;
+		height: 2rem;
 		align-items: center;
-		padding: 0.3125rem 0.625rem;
-		font-size: 0.6875rem;
+		padding-inline: 0.75rem;
+		font-size: 0.75rem;
 		font-weight: 500;
 		line-height: 1.3;
 		white-space: nowrap;
-		border-radius: 7px;
+		border-radius: 9px;
 	}
 
 	.ui-btn--primary {
 		color: #fff;
-		background: var(--color-primary);
+		background: var(--cap-cta);
+		box-shadow: var(--cap-cta-shadow);
+	}
+
+	/* Code reads from left to right in every language. */
+	.skin--types,
+	.plugin-code,
+	.step code {
+		direction: ltr;
+		unicode-bidi: isolate;
 	}
 
 	/* ---------- Anchor ---------- */
@@ -949,7 +1195,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		grid-row: span 4;
 		grid-template-rows: subgrid;
 		padding-bottom: 0.75rem;
-		background: var(--cap-ui-bg);
+		background: var(--cap-ui-sheen) border-box var(--cap-ui-bg);
 		border: 1px solid var(--cap-ui-border);
 		border-radius: 16px;
 		box-shadow:
@@ -1036,24 +1282,28 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		}
 	}
 
-	/* In the gap before a step, halfway down its cover. */
+	/* In the gap before a step, halfway down its cover: the box has the cover's shape. */
 	.step-arrow {
+		--gap: 1.5rem;
 		position: absolute;
-		inset-block-start: 4rem;
-		inset-inline-start: -1.5rem;
+		inset: 0 0 auto;
+		display: flex;
+		aspect-ratio: 36 / 22;
+		align-items: center;
 		color: var(--cap-subtle);
-		rotate: -90deg;
-	}
-
-	:global([dir="rtl"]) .step-arrow {
-		rotate: 90deg;
+		pointer-events: none;
 	}
 
 	.step-arrow svg {
-		display: block;
 		width: 1rem;
 		height: 1rem;
+		margin-inline-start: calc(-1 * var(--gap));
 		fill: currentColor;
+		rotate: -90deg;
+	}
+
+	:global([dir="rtl"]) .step-arrow svg {
+		rotate: 90deg;
 	}
 
 	.step:nth-child(3) .step-arrow {
@@ -1079,6 +1329,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		font-weight: 500;
 		background: var(--cap-ui-tint);
 		border-radius: 8px;
+		box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.05);
 	}
 
 	.skin--model .skin-cover {
@@ -1128,7 +1379,8 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		border-radius: 8px;
 		box-shadow:
 			0 0 0 1.5px var(--color-primary),
-			0 0 0 4px var(--heat-12);
+			0 0 0 4px var(--heat-12),
+			0 6px 18px -2px var(--heat-20);
 		cursor: text;
 		transition:
 			opacity 200ms ease-out,
@@ -1139,7 +1391,8 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 	.skin--edit .skin-title:focus-within {
 		box-shadow:
 			0 0 0 2px var(--color-primary),
-			0 0 0 6px var(--heat-20);
+			0 0 0 6px var(--heat-20),
+			0 6px 22px 2px var(--heat-20);
 	}
 
 	.draft-title {
@@ -1227,12 +1480,14 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		}
 	}
 
-	/* 3. Types: dark in both themes, like an editor. */
+	/* 3. Types: dark in both themes, like an editor. The longest line just fits in
+	   Safari's code font, the widest one. */
 	.skin--types {
 		color: #f2f2f2;
 		font-family: var(--font-mono);
-		font-size: 0.6875rem;
-		background: #161616;
+		font-size: 0.675rem;
+		overflow-wrap: anywhere;
+		background: var(--cap-code-bg) border-box;
 		border-color: rgb(255 255 255 / 0.09);
 	}
 
@@ -1254,6 +1509,12 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 
 	.type-line--in {
 		padding-inline-start: calc(0.625rem + 2ch);
+	}
+
+	/* On the narrowest phones it wraps, and hangs under its name. */
+	.type-line--in:not([data-field="0"]) {
+		padding-inline-start: calc(0.625rem + 4ch);
+		text-indent: -2ch;
 	}
 
 	.type-line span {
@@ -1294,13 +1555,24 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		border-radius: 15px 15px 0 0;
 	}
 
+	/* Lit by its cover's sun. */
+	.skin--page {
+		--entry: 50%;
+		--reach: 11rem;
+	}
+
+	.skin--page::before {
+		height: 18rem;
+		opacity: calc(0.36 * var(--lit, 1));
+	}
+
 	.skin--page .skin-field {
-		padding-block: 0.1875rem;
+		padding: 0.1875rem 0.625rem;
 	}
 
 	.skin--page .skin-meta {
 		margin-top: 0.75rem;
-		color: var(--cap-subtle);
+		color: var(--cap-muted);
 		font-size: 0.75rem;
 	}
 
@@ -1362,7 +1634,8 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		}
 	}
 
-	@media (min-width: 1200px) {
+	/* On large screens, unless the reader's text is larger too. */
+	@container (min-width: 71.8rem) {
 		.steps {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
@@ -1372,7 +1645,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		}
 
 		.step:nth-child(3) .step-arrow {
-			display: block;
+			display: flex;
 		}
 	}
 
@@ -1411,14 +1684,24 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 
 		.step-arrow,
 		.step:nth-child(3) .step-arrow {
-			display: block;
-			inset-inline-start: -1.375rem;
+			--gap: 1.375rem;
+			display: flex;
+		}
+
+		/* The strip clips what leaves it, so the light keeps to its padding. */
+		.skin--page::before {
+			inset: calc(-1 * var(--spacing-lg)) calc(-1 * var(--spacing-lg)) auto;
+			width: auto;
+			height: 12rem;
 		}
 	}
 
 	/* ---------- WordPress import ---------- */
 
+	/* Lit at the WordPress mark, where the content comes from. */
 	.import {
+		--entry: 1.5625rem;
+		--reach: 8rem;
 		width: min(100%, 28rem);
 	}
 
@@ -1469,10 +1752,11 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 
 	/* ---------- Editorial workflow ---------- */
 
-	/* The post's history on the left, its publish panel on the right. The draft in
-	   the history is joined to the panel's draft row by a hairline. */
+	/* The post's history on the left, its publish panel on the right, on the same four
+	   rows. The draft in the history is joined to the panel's draft row by a hairline. */
 	.visual-editorial {
 		--history-gap: 1.75rem;
+		--row: 3.5rem;
 		align-items: flex-start;
 		gap: var(--history-gap);
 	}
@@ -1496,14 +1780,14 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 	.history-item {
 		position: relative;
 		display: grid;
-		height: 3.5rem;
+		height: var(--row);
 		align-content: center;
 		padding-inline: 2rem 0.5rem;
 		border-radius: 12px;
 	}
 
 	.history-time {
-		color: var(--cap-subtle);
+		color: var(--cap-muted);
 		font-size: 0.75rem;
 	}
 
@@ -1533,13 +1817,6 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		width: 1px;
 		background: color-mix(in srgb, var(--color-text) 18%, transparent);
 		content: "";
-	}
-
-	.history-item.is-current {
-		background: var(--cap-ui-bg);
-		box-shadow:
-			0 0 0 1px var(--cap-ui-border),
-			0 0 0 4px var(--cap-card-ring);
 	}
 
 	.history-item.is-current .history-label {
@@ -1589,7 +1866,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 	}
 
 	.publish {
-		max-width: 25rem;
+		max-width: 27rem;
 		min-width: 0;
 		flex: 1 1 0;
 	}
@@ -1597,19 +1874,24 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 	/* The hairline from the draft to its row in the panel. */
 	.publish::before {
 		position: absolute;
-		inset-block-start: calc(8.75rem - 1px);
+		inset-block-start: calc(2.5 * var(--row) - 1px);
 		inset-inline-end: calc(100% + 4px);
 		width: calc(var(--history-gap) - 8px);
 		height: 1px;
-		background: var(--cap-ui-border);
+		background: var(--heat-40);
 		content: "";
 	}
 
+	/* Every row has its icon in one column and its label on one line. The Schedule
+	   button starts closer to the edge, so its icon and label keep to them too. */
 	.publish-bar {
 		display: flex;
-		height: 3rem;
+		min-height: calc(var(--row) - 1px);
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
+		gap: 0.5rem 0.75rem;
+		padding-block: 0.6875rem;
 		padding-inline: 1rem 0.625rem;
 		border-bottom: 1px solid var(--cap-line);
 	}
@@ -1618,7 +1900,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 	.publish-schedule {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.375rem;
+		gap: 0.625rem;
 		font-size: 0.75rem;
 		font-weight: 500;
 	}
@@ -1628,39 +1910,34 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		white-space: nowrap;
 	}
 
-	.publish-link svg.ph,
-	.publish-schedule svg.ph {
-		width: 0.9375rem;
-		height: 0.9375rem;
+	.publish svg.ph {
+		width: 1.125rem;
+		height: 1.125rem;
 	}
 
 	.publish-versions {
-		display: grid;
-		gap: 1rem;
-		padding: 1rem;
+		padding-inline: 1rem;
 	}
 
+	/* One row high, and taller only where its text wraps. */
 	.publish-row {
 		position: relative;
-		display: flex;
-		align-items: flex-start;
+		display: grid;
+		min-height: var(--row);
+		grid-template-columns: auto minmax(0, 1fr);
+		align-content: center;
 		gap: 0.625rem;
+		padding-block: 0.5625rem;
 	}
 
 	/* Connector between the live and draft rows, as in the admin. */
 	.publish-row:first-child::after {
 		position: absolute;
-		inset-block: 1.375rem -0.8125rem;
+		inset-block: 2rem -0.375rem;
 		inset-inline-start: calc(0.5625rem - 0.5px);
 		width: 1px;
 		background: var(--cap-ui-border);
 		content: "";
-	}
-
-	.publish-row svg.publish-icon {
-		width: 1.125rem;
-		height: 1.125rem;
-		flex: 0 0 auto;
 	}
 
 	.publish-icon--live {
@@ -1693,24 +1970,25 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 
 	.publish-schedule {
 		height: 2rem;
-		margin: 0 0 1rem 1rem;
-		padding-inline: 0.625rem 0.75rem;
+		margin: calc((var(--row) - 2rem) / 2) 0.625rem;
+		padding-inline: 0.375rem 0.75rem;
 		background: var(--cap-ui-tint);
 		border-radius: 9px;
 	}
 
-	/* The date picker opens beside its button and hangs below the panel. */
+	/* The date picker opens beside its button and hangs below the panel, under the
+	   button in the bar. */
 	.picker {
 		position: absolute;
-		inset-block-start: 10.5rem;
-		inset-inline-end: 1rem;
+		inset-block-start: calc(3 * var(--row));
+		inset-inline-end: 0.625rem;
 		width: 14.75rem;
 		padding: 0.75rem 0.75rem 0.625rem;
 		font-size: 0.75rem;
 	}
 
 	/* Where the panel is narrow, the picker reaches past its edge to clear the button. */
-	@media (max-width: 759.98px) {
+	@container (max-width: 41rem) {
 		.picker {
 			inset-inline-end: -0.75rem;
 			width: 14rem;
@@ -1745,7 +2023,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 	}
 
 	.picker-name {
-		color: var(--cap-subtle);
+		color: var(--cap-muted);
 		font-size: 0.6875rem;
 		line-height: 1.75rem;
 	}
@@ -1786,7 +2064,9 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 	}
 
 	.picker-day:has(:checked)::before {
-		background: var(--color-primary);
+		background: var(--cap-cta);
+		box-shadow: var(--cap-cta-shadow);
+		outline: 2px solid transparent;
 	}
 
 	.picker-day:active::before {
@@ -1875,10 +2155,6 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 	.client.is-active {
 		color: var(--color-text);
 		font-weight: 600;
-		background: var(--cap-ui-bg);
-		box-shadow:
-			0 0 0 1px var(--cap-ui-border),
-			0 0 0 4px var(--cap-card-ring);
 	}
 
 	.client.is-active::after {
@@ -1887,7 +2163,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		inset-inline-start: calc(100% + 4px);
 		width: calc(var(--agents-gap) - 8px);
 		height: 1px;
-		background: var(--cap-ui-border);
+		background: var(--heat-40);
 		content: "";
 	}
 
@@ -1919,7 +2195,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		display: grid;
 		gap: 0.75rem;
 		margin: 0;
-		padding: 0 0.125rem;
+		padding: 0;
 		list-style: none;
 	}
 
@@ -1959,6 +2235,14 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		align-items: center;
 		gap: 0.75rem;
 		padding: 0.75rem 0.875rem;
+		background: radial-gradient(
+				16rem 6rem at var(--start, 0%) 50%,
+				var(--heat-12),
+				var(--heat-8) 30%,
+				var(--heat-4) 60%,
+				transparent
+			)
+			border-box;
 		border: 1px solid var(--cap-ui-border);
 		border-radius: 10px;
 	}
@@ -2114,7 +2398,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		color: #f2f2f2;
 		font-family: var(--font-mono);
 		font-size: clamp(0.625rem, 3.7cqi, 0.6875rem);
-		background: var(--cap-code-bg);
+		background: var(--cap-code-bg) border-box;
 		border-color: rgb(255 255 255 / 0.09);
 	}
 
@@ -2255,6 +2539,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		transition:
 			color 140ms ease-out,
 			border-color 140ms ease-out,
+			box-shadow 220ms ease-out,
 			scale 140ms ease-out;
 	}
 
@@ -2268,10 +2553,11 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		color: var(--color-text);
 	}
 
-	/* Forced colors drop the orange and show the outline. */
+	/* Lit like the draft and the client. Forced colors show the outline. */
 	.point:has(:checked) .point-key {
 		color: var(--color-primary);
 		border-color: var(--heat-40);
+		box-shadow: var(--cap-lit);
 		outline: 2px solid transparent;
 		outline-offset: 2px;
 	}
@@ -2321,7 +2607,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		position: relative;
 		display: grid;
 		width: 100%;
-		grid-template-columns: minmax(0, 19rem) 14.25rem;
+		grid-template-columns: minmax(0, 20.125rem) 14.25rem;
 		justify-content: center;
 		align-items: start;
 		gap: var(--secure-gap);
@@ -2402,6 +2688,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 
 	.consent-foot {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: flex-end;
 		gap: 0.375rem;
 		padding: 0.625rem;
@@ -2410,26 +2697,20 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 	}
 
 	.consent-foot .ui-btn {
-		height: 1.875rem;
-		padding: 0 0.6875rem;
 		color: var(--color-text);
 		font-family: inherit;
-		font-size: 0.75rem;
 		background: var(--cap-ui-bg);
 		border: 1px solid var(--cap-ui-border);
-		border-radius: 8px;
 		transition:
 			background-color 140ms ease-out,
+			filter 140ms ease-out,
 			scale 140ms ease-out;
 	}
 
 	.consent-foot .ui-btn--primary {
 		color: #fff;
-		background: var(--color-primary);
+		background: var(--cap-cta) border-box;
 		border-color: color-mix(in srgb, var(--color-primary) 85%, #000);
-		box-shadow:
-			inset 0 1px 0 rgb(255 255 255 / 0.14),
-			0 0 0 2px var(--heat-8);
 	}
 
 	.consent-foot .ui-btn:enabled {
@@ -2451,7 +2732,8 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		}
 
 		.consent-foot .ui-btn--primary:hover {
-			background: color-mix(in srgb, var(--color-primary) 90%, #000);
+			background: var(--cap-cta) border-box;
+			filter: brightness(0.94);
 		}
 	}
 
@@ -2469,7 +2751,10 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		background: var(--cap-ui-bg);
 		border: 1px solid var(--cap-ui-border);
 		border-radius: var(--radius-full);
-		box-shadow: 0 0 0 3px var(--cap-card-ring);
+		box-shadow:
+			inset 0 1px 0 var(--cap-ui-gloss),
+			0 0 0 3px var(--cap-card-ring),
+			0 6px 12px -4px rgb(0 0 0 / 0.12);
 	}
 
 	.installed svg.ph {
@@ -2494,13 +2779,15 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		inset-inline-start: calc(50% - 4px);
 		width: 9px;
 		height: 9px;
-		background: var(--color-surface);
+		background: var(--cap-ui-bg);
 		border: 1px solid var(--cap-trace);
 		rotate: 45deg;
 		content: "";
 	}
 
 	.sandbox {
+		--entry: 3rem;
+		--reach: 8rem;
 		position: relative;
 		margin-top: 8.6875rem;
 	}
@@ -2530,7 +2817,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 	}
 
 	.trace-node {
-		fill: var(--color-surface);
+		fill: var(--cap-ui-bg);
 		stroke: var(--color-primary);
 	}
 
@@ -2552,9 +2839,11 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		border-bottom: 1px solid var(--cap-line);
 	}
 
+	/* The drawing starts 2px inside the icon, so the icons hang out to put it on the text's line. */
 	.isolate svg.ph {
 		width: 0.9375rem;
 		height: 0.9375rem;
+		margin-inline-start: -2px;
 		color: var(--cap-subtle);
 	}
 
@@ -2604,6 +2893,10 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		visibility: hidden;
 	}
 
+	.is-canceled .sandbox::after {
+		opacity: 0;
+	}
+
 	.is-canceled .trace-live {
 		stroke-dashoffset: 1;
 	}
@@ -2629,8 +2922,13 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 				visibility 200ms;
 		}
 
+		.sandbox::after {
+			transition: opacity 400ms ease-out;
+		}
+
 		/* The line gets there first. */
-		.visual-secure:not(.is-canceled) .isolate {
+		.visual-secure:not(.is-canceled) .isolate,
+		.visual-secure:not(.is-canceled) .sandbox::after {
 			transition-delay: 160ms;
 		}
 	}
@@ -2651,10 +2949,17 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 			gap: var(--spacing-3xl);
 		}
 
-		.cap-header {
-			grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-			align-items: end;
-			gap: var(--spacing-2xl);
+		/* The introduction, the first card's text and its third step start on one line. */
+		.cap-header,
+		.cap-card--anchor .cap-copy--anchor {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-items: last baseline;
+			gap: 2rem;
+		}
+
+		.cap-heading:only-child {
+			grid-column: 1 / -1;
 		}
 
 		.cap-headline {
@@ -2664,8 +2969,6 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		}
 
 		.cap-intro {
-			justify-self: end;
-			padding-bottom: 0.375rem;
 			font-size: var(--font-size-lg);
 		}
 
@@ -2673,15 +2976,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 			padding: var(--spacing-2xl) var(--spacing-2xl) 0;
 		}
 
-		.cap-card--anchor .cap-copy--anchor {
-			display: grid;
-			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-			align-items: end;
-			gap: var(--spacing-2xl);
-		}
-
 		.cap-card--anchor .cap-text {
-			justify-self: end;
 			max-width: 29rem;
 			margin-top: 0;
 		}
@@ -2723,6 +3018,19 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 			grid-column: span 7;
 		}
 
+		/* As tall as the picture next to it. */
+		.visual-agents {
+			align-items: stretch;
+		}
+
+		.clients {
+			align-self: center;
+		}
+
+		.session {
+			align-content: space-between;
+		}
+
 		.cap-card--extend {
 			grid-column: span 5;
 		}
@@ -2742,32 +3050,6 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		.cap-card--secure .cap-visual {
 			padding-block: 3rem;
 			padding-inline-start: 1.5rem;
-		}
-	}
-
-	/* ---------- Narrow screens: the plugin's isolate sits under its dialog ---------- */
-
-	@media (max-width: 759.98px) {
-		.secure {
-			grid-template-columns: minmax(0, 27rem);
-			gap: 2.25rem;
-		}
-
-		.sandbox {
-			margin: 0;
-		}
-
-		.sandbox-trace {
-			display: none;
-		}
-
-		.isolate::before {
-			position: absolute;
-			inset-block-end: calc(100% + 5px);
-			inset-inline-start: 50%;
-			height: calc(2.25rem - 7px);
-			border-inline-start: 1px solid var(--color-primary);
-			content: "";
 		}
 	}
 
@@ -2791,7 +3073,11 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		.cap-title--anchor {
 			font-size: clamp(1.375rem, 6.4vw, 1.625rem);
 		}
+	}
 
+	/* ---------- Narrow pictures ---------- */
+
+	@container (max-width: 37rem) {
 		.cap-card--editorial .visual-editorial {
 			flex-direction: column;
 			align-items: stretch;
@@ -2808,6 +3094,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		}
 
 		.publish {
+			max-width: none;
 			flex: none;
 		}
 
@@ -2824,7 +3111,10 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 			position: static;
 			width: auto;
 			margin: 0 1rem 1rem;
+			background: none;
 			box-shadow: 0 0 0 1px var(--cap-line);
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
 		}
 
 		/* The client list turns into a row above the session: Claude keeps its
@@ -2840,6 +3130,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 			display: flex;
 			width: auto;
 			align-items: center;
+			align-self: auto;
 		}
 
 		.client.is-active {
@@ -2860,6 +3151,7 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 
 		.session {
 			width: 100%;
+			max-width: none;
 			flex: 0 0 auto;
 		}
 
@@ -2867,17 +3159,36 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		.session-ask {
 			max-width: 12.5rem;
 		}
-	}
 
-	/* ---------- Narrow phones ---------- */
-
-	@media (max-width: 419.98px) {
-		.publish-bar {
-			padding-inline: 0.75rem 0.5rem;
+		/* The plugin's isolate sits under its dialog. */
+		.secure {
+			grid-template-columns: minmax(0, 28rem);
+			gap: 2.25rem;
 		}
 
-		.publish-link {
-			gap: 0.25rem;
+		.sandbox {
+			--entry: 50%;
+			margin: 0;
+		}
+
+		.sandbox-trace {
+			display: none;
+		}
+
+		.isolate::before {
+			position: absolute;
+			inset-block-end: calc(100% + 5px);
+			inset-inline-start: 50%;
+			height: calc(2.25rem - 7px);
+			border-inline-start: 1px solid var(--color-primary);
+			content: "";
+		}
+	}
+
+	@container (max-width: 23.1rem) {
+		.publish-bar .ui-btn {
+			padding-inline: 0.625rem;
+			font-size: 0.6875rem;
 		}
 
 		.client:not(.is-active) {
@@ -2894,6 +3205,13 @@ const outOfReach = ["Environment variables", "Filesystem", "Other plugins’ sto
 		.session-tool {
 			grid-column: 2;
 			margin-inline-start: 0;
+		}
+	}
+
+	/* No room for the link's icon next to the button. */
+	@container (max-width: 18.5rem) {
+		.publish-link svg {
+			display: none;
 		}
 	}
 </style>
